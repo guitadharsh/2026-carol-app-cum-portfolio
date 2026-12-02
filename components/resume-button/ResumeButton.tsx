@@ -7,14 +7,11 @@ export default function ResumeButton() {
       <Link href="/assets/docs/resume.pdf" download>
         <Button
           size="lg"
-          className="relative bg-primary text-primary-foreground hover:bg-accent/90 transition-all rounded-md shadow-md text-sm sm:text-base md:text-lg px-6 sm:px-8 overflow-hidden"
+          className="relative bg-primary text-primary-foreground hover:bg-primary/90 transition-all rounded-full shadow-lg shadow-primary/15 text-sm sm:text-base px-6 sm:px-8 overflow-hidden"
         >
           <span className="relative z-10 font-serif tracking-wide">
-            Resume Scroll
+            View my resume
           </span>
-
-          {/* Vintage shimmer effect */}
-          <span className="absolute inset-0 bg-linear-to-r from-transparent via-white/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 animate-pulse" />
         </Button>
       </Link>
     </div>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { EB_Garamond } from "next/font/google";
+import { Chilanka, EB_Garamond, Geist } from "next/font/google";
 import "./globals.css";
 import MusicBox from "@/components/music-box/MusicBox";
 import ChellomAssistant from "@/components/chellom-ai/ChellomAssistant";
@@ -10,7 +10,13 @@ import { siteMetadata } from "./constants";
 import SnowFall from "@/components/snow-fall/SnowFall"
 import RestrictedWrapper from "@/components/restricted-module/page";
 
-const garamond = EB_Garamond({ subsets: ["latin"] });
+const garamond = EB_Garamond({ subsets: ["latin"], variable: "--font-eb-garamond" });
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
+const malayalam = Chilanka({
+  subsets: ["malayalam"],
+  weight: "400",
+  variable: "--font-chilanka",
+});
 
 export const metadata: Metadata = {
   ...siteMetadata,
@@ -24,7 +30,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={garamond.className}>
+    <html lang="en" className={`${garamond.variable} ${geist.variable} ${malayalam.variable}`}>
 
       {/* ✅ Google Analytics Scripts */}
       <Script
@@ -40,7 +46,7 @@ export default async function RootLayout({
         `}
       </Script>
 
-      <body className="relative bg-[#FAF3E0] text-[#2E2B29] min-h-screen overflow-x-hidden">
+      <body className="relative min-h-screen overflow-x-hidden">
         {children}
         <RestrictedWrapper restrictedKeys={['carol']}>
           <MusicBox />

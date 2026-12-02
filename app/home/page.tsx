@@ -22,14 +22,14 @@ export default function Home() {
           initial={{ opacity: 0, x: -40 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 1 }}
-          className="w-[70%] sm:w-[320px] md:w-[380px] lg:w-[460px] flex justify-center md:justify-end"
+          className="w-[70%] sm:w-[320px] md:w-[380px] lg:w-[420px] flex justify-center md:justify-end"
         >
-          <div className="relative w-full aspect-[4/5] overflow-hidden rounded-xl border border-border bg-card shadow-[0_6px_30px_rgba(0,0,0,0.2)]">
+          <div className="relative w-full aspect-[4/5] overflow-hidden rounded-[2rem] border border-white/80 bg-card shadow-[0_28px_80px_rgba(23,43,38,0.18)] ring-1 ring-foreground/5">
             <Image
               src="/assets/images/actor-5.png"
               alt="Adharsh D portrait"
               fill
-              className="object-cover saturate-[0.9] contrast-[1.1]"
+              className="object-cover saturate-[0.88] contrast-[1.04]"
               priority
             />
           </div>
@@ -41,7 +41,7 @@ export default function Home() {
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 1 }}
           className="
-            w-full md:w-1/2
+            w-full md:w-[48%]
             text-center md:text-left
             space-y-3 sm:space-y-4 md:space-y-6
             px-2 sm:px-0
@@ -49,16 +49,17 @@ export default function Home() {
         >
           {/* Name + Subtitle Closer Together */}
           <div className="space-y-1 sm:space-y-1.5">
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-serif font-bold text-primary leading-tight tracking-tight">
+            <p className="text-xs uppercase tracking-[0.28em] text-primary font-semibold">Developer · Creator · Music lover</p>
+            <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-serif font-medium text-foreground leading-[1.02] tracking-tight">
               Adharsh D
             </h1>
-            <p className="text-lg sm:text-xl md:text-2xl font-semibold bg-gradient-to-r from-[#d1a054] to-[#8b6e4b] bg-clip-text text-transparent italic font-serif tracking-wide">
+            <p className="text-lg sm:text-xl md:text-2xl font-medium text-primary font-sans tracking-tight">
               Software Developer
             </p>
           </div>
 
           {/* Tagline (hidden on mobile to save space) */}
-          <p className="hidden sm:block text-base md:text-lg italic text-muted-foreground max-w-md mx-auto md:mx-0 leading-snug">
+          <p className="hidden sm:block text-base md:text-lg text-muted-foreground max-w-md mx-auto md:mx-0 leading-snug">
             Crafting digital harmony where design, code, and music flow together.
           </p>
 
@@ -75,7 +76,7 @@ export default function Home() {
           </p>
 
           {/* Malayalam line */}
-          <p className="text-sm sm:text-base italic text-primary/80 font-serif max-w-lg mx-auto md:mx-0 leading-relaxed">
+          <p lang="ml" className="font-malayalam text-sm sm:text-base text-primary/90 max-w-lg mx-auto md:mx-0 leading-relaxed">
             “സംഗീതവും കോഡും രണ്ടും എനിക്ക് മനസിലായിട്ടില്ല പക്ഷെ അതിനെ മനസിലാക്കാൻ ഉള്ള ശ്രമങ്ങൾ ഞാൻ നടത്താറുണ്ട്”
             <br />
             <span className="text-foreground/60">

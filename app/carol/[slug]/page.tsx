@@ -47,24 +47,24 @@ export default function SongPage({ params }: { params: Promise<{ slug: string }>
   if (!song) return <p className="p-6 text-center">Loading…</p>;
 
   return (
-    <div className="min-h-screen px-4 py-6 max-w-xl mx-auto">
-      <h1 className="text-3xl font-extrabold mb-6 text-center leading-tight">
+    <main className="min-h-screen px-4 py-10 max-w-2xl mx-auto">
+      <h1 lang="ml" className="font-malayalam text-3xl sm:text-4xl font-semibold mb-8 text-center leading-tight text-foreground">
         {song.title}
       </h1>
 
       <div className="space-y-8">
         {song.parts.map((part, index) => (
-          <div key={index} className="bg-white/90 p-4 rounded-xl shadow-sm">
-            <h3 className="text-xl font-semibold mb-3">
+          <section key={index} className="bg-card/90 border border-border p-5 sm:p-7 rounded-2xl shadow-sm">
+            <h3 className="text-sm uppercase tracking-[0.18em] font-semibold text-primary mb-4">
               {part.type === "chorus" ? "Chorus" : `Stanza ${index + 1}`}
             </h3>
 
-            <pre className="whitespace-pre-wrap text-lg leading-8">
+            <pre lang="ml" className="font-malayalam whitespace-pre-wrap text-lg sm:text-xl leading-[2.1] text-foreground/90">
               {part.text}
             </pre>
-          </div>
+          </section>
         ))}
       </div>
-    </div>
+      </main>
   );
 }

@@ -49,18 +49,19 @@ const Contact: React.FC = () => {
   return (
     <section
       id="contact"
-      className="h-screen w-full flex justify-center items-center text-[#3b2f2f] font-serif px-4"
+      className="h-screen w-full flex justify-center items-center px-4"
     >
       <motion.div
         initial={{ opacity: 0, y: 40 }}
         whileInView={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, ease: "easeOut" }}
-        className="w-full max-w-lg bg-[#fff8ec]/80 border border-[#d8c4a1]/70 rounded-3xl shadow-lg p-8 backdrop-blur-md"
+        className="w-full max-w-lg bg-card/85 border border-border rounded-[2rem] shadow-[0_24px_80px_rgba(23,43,38,0.12)] p-6 sm:p-8 backdrop-blur-xl"
       >
-        <h2 className="text-2xl md:text-3xl font-serif text-primary text-center mb-2">
+        <p className="text-xs uppercase tracking-[0.26em] text-primary font-semibold text-center mb-2">Say hello</p>
+        <h2 className="text-3xl md:text-4xl font-serif font-medium text-foreground text-center mb-2">
           Get in Touch
         </h2>
-        <p className="text-sm italic text-center text-[#7b6651]/80 mb-6">
+        <p className="text-sm text-center text-muted-foreground mb-6">
           “Drop me a note I’d love to hear from you.”
         </p>
 
@@ -68,7 +69,7 @@ const Contact: React.FC = () => {
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {/* Email Field */}
           <label className="flex flex-col gap-1">
-            <span className="text-xs sm:text-sm text-[#6a5845]">Your Email</span>
+            <span className="text-xs sm:text-sm text-muted-foreground">Your Email</span>
             <input
               type="email"
               name="email"
@@ -77,9 +78,9 @@ const Contact: React.FC = () => {
               onChange={handleChange}
               className="
                 p-2 sm:p-3 text-sm sm:text-base
-                rounded-lg border border-[#cbb693]/60 bg-[#fffaf0]
-                focus:outline-none focus:ring-2 focus:ring-[#b89664]
-                placeholder:text-[#9b8974]/60 sm:placeholder:text-[#9b8974]/70
+                rounded-xl border border-input bg-background/80
+                focus:outline-none focus:ring-2 focus:ring-ring
+                placeholder:text-muted-foreground/60
               "
               placeholder="example@email.com"
             />
@@ -87,7 +88,7 @@ const Contact: React.FC = () => {
 
           {/* Message Field */}
           <label className="flex flex-col gap-1">
-            <span className="text-xs sm:text-sm text-[#6a5845]">Message</span>
+            <span className="text-xs sm:text-sm text-muted-foreground">Message</span>
             <textarea
               name="message"
               required
@@ -96,9 +97,9 @@ const Contact: React.FC = () => {
               rows={3}
               className="
                 p-2 sm:p-3 text-sm sm:text-base
-                rounded-lg border border-[#cbb693]/60 bg-[#fffaf0] resize-none
-                focus:outline-none focus:ring-2 focus:ring-[#b89664]
-                placeholder:text-[#9b8974]/60 sm:placeholder:text-[#9b8974]/70
+                rounded-xl border border-input bg-background/80 resize-none
+                focus:outline-none focus:ring-2 focus:ring-ring
+                placeholder:text-muted-foreground/60
               "
               placeholder="Write your message..."
             />
@@ -112,7 +113,7 @@ const Contact: React.FC = () => {
             type="submit"
             className="
               cursor-pointer flex justify-center items-center gap-2
-              bg-[#b89664] hover:bg-[#a48254] text-white font-medium
+              bg-primary hover:bg-primary/90 text-primary-foreground font-medium
               py-2 px-3 sm:px-4
               text-sm sm:text-base
               rounded-full transition-all duration-300 shadow-md
@@ -168,8 +169,8 @@ const Contact: React.FC = () => {
               whileHover={{ scale: 1.15, rotate: 5 }}
               className="
                 w-10 h-10 sm:w-11 sm:h-11 flex justify-center items-center
-                rounded-full border border-[#cbb693]/70 bg-[#fffaf0]
-                hover:bg-[#b89664] hover:text-white transition-all duration-300
+                rounded-full border border-border bg-background/80
+                hover:bg-primary hover:text-primary-foreground transition-all duration-300
                 shadow-sm hover:shadow-md
               "
             >

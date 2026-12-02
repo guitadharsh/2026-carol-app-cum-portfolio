@@ -41,15 +41,16 @@ export default function ExperienceSection() {
   return (
     <section
       id="experience"
-      className="py-20 text-[#3a2f29] relative overflow-hidden"
+      className="py-20 text-foreground relative overflow-hidden"
     >
       <div className="max-w-6xl mx-auto px-6 relative">
         <div className="text-center mb-12">
-          <h2 className="text-2xl md:text-3xl font-serif text-primary">
+          <p className="text-xs uppercase tracking-[0.26em] text-primary font-semibold mb-2">The journey so far</p>
+          <h2 className="text-3xl md:text-4xl font-serif font-medium text-foreground">
             Life Experiences
           </h2>
-          <p className="text-sm md:text-base text-muted-foreground mt-2 font-light italic">
-            Nostalgically, here I’m dropping some of the most memorable moments from the past decade of my life.
+          <p className="text-sm md:text-base text-muted-foreground mt-3 font-light">
+            A few milestones, memories, and moments that have shaped my journey.
           </p>
         </div>
 
@@ -58,17 +59,17 @@ export default function ExperienceSection() {
         {canScrollLeft && (
           <button
             onClick={() => scroll("left")}
-            className="cursor-pointer absolute left-0 top-[60%] -translate-y-2 z-10 bg-[#fff7eb]/80 hover:bg-[#f4e6cc] border border-[#d1bfa1]/50 p-2 rounded-full shadow-md transition"
+            className="cursor-pointer absolute left-0 top-[60%] -translate-y-2 z-10 bg-card/90 hover:bg-secondary border border-border p-2 rounded-full shadow-md transition"
           >
-            <ChevronLeft className="w-5 h-5 text-[#6b553f]" />
+            <ChevronLeft className="w-5 h-5 text-primary" />
           </button>
         )}
         {canScrollRight && (
           <button
             onClick={() => scroll("right")}
-            className="cursor-pointer absolute right-0 top-[60%] -translate-y-2 z-10 bg-[#fff7eb]/80 hover:bg-[#f4e6cc] border border-[#d1bfa1]/50 p-2 rounded-full shadow-md transition"
+            className="cursor-pointer absolute right-0 top-[60%] -translate-y-2 z-10 bg-card/90 hover:bg-secondary border border-border p-2 rounded-full shadow-md transition"
           >
-            <ChevronRight className="w-5 h-5 text-[#6b553f]" />
+            <ChevronRight className="w-5 h-5 text-primary" />
           </button>
         )}
 

@@ -72,7 +72,7 @@ const FloatingBar = () => {
     return (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 select-none">
             {/* Desktop View */}
-            <div className="hidden sm:flex items-center gap-4 px-4 py-2 bg-[#f5e6c80e] border border-[#c4a574]/50 rounded-full shadow-md font-serif backdrop-blur-md">
+            <div className="hidden sm:flex items-center gap-2 px-2 py-2 bg-card/85 border border-border rounded-full shadow-lg shadow-foreground/5 font-sans backdrop-blur-xl">
                 {navItems.map(({ id, label, icon: Icon }) => (
                     <motion.button
                         key={id}
@@ -81,8 +81,8 @@ const FloatingBar = () => {
                         whileTap={{ scale: 0.95 }}
                         className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm transition-all cursor-pointer
             ${activeSection === id
-                                ? "bg-[#e1c7995a] text-[#3b2f2f] border border-[#b89664] shadow-inner"
-                                : "hover:bg-[#f2d9b6]/70 text-[#3b2f2f]/80"
+                                ? "bg-primary text-primary-foreground shadow-sm"
+                                : "hover:bg-secondary text-muted-foreground hover:text-foreground"
                             }`}
                     >
                         <Icon size={16} />
@@ -96,7 +96,7 @@ const FloatingBar = () => {
                 <motion.button
                     onClick={() => setMenuOpen((prev) => !prev)}
                     whileTap={{ scale: 0.9 }}
-                    className="w-12 h-12 rounded-full bg-[#f5e6c8] border border-[#b89664] shadow-lg flex justify-center items-center text-[#3b2f2f] cursor-pointer"
+                    className="w-12 h-12 rounded-full bg-card border border-border shadow-lg flex justify-center items-center text-foreground cursor-pointer"
                 >
                     {menuOpen ? <X size={22} /> : <Menu size={22} />}
                 </motion.button>
@@ -118,8 +118,8 @@ const FloatingBar = () => {
                                     whileTap={{ scale: 0.9 }}
                                     className={`w-12 h-12 rounded-full flex justify-center items-center border shadow-md transition-all cursor-pointer
                   ${activeSection === id
-                                            ? "bg-[#e1c699] border-[#b89664] text-[#3b2f2f]"
-                                            : "bg-[#f9edcc]/90 border-[#c4a574]/50 text-[#3b2f2f]/70 hover:bg-[#f2d9b6]"
+                                            ? "bg-primary border-primary text-primary-foreground"
+                                            : "bg-card/95 border-border text-muted-foreground hover:bg-secondary"
                                         }`}
                                 >
                                     <Icon size={18} />

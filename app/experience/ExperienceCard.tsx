@@ -12,10 +12,10 @@ export default function ExperienceCard({
 }) {
   return (
     <motion.div
-      whileHover={{ scale: 1.05 }}
+      whileHover={{ y: -5 }}
       transition={{ type: "spring", stiffness: 200, damping: 15 }}
       onClick={onClick}
-      className="cursor-pointer rounded-2xl overflow-hidden bg-[#fff7eb]/70 border border-[#d9c5a0]/50 backdrop-blur-sm shadow-md hover:shadow-lg transition-all"
+      className="cursor-pointer rounded-2xl overflow-hidden bg-card border border-border shadow-[0_12px_35px_rgba(23,43,38,0.08)] hover:shadow-[0_20px_45px_rgba(23,43,38,0.14)] transition-all"
     >
       <div className="relative w-full h-44">
         <Image
@@ -26,9 +26,9 @@ export default function ExperienceCard({
         />
       </div>
       <div className="p-4">
-        <h3 className="font-semibold text-lg text-[#5b4636]">{data.title}</h3>
-        <p className="text-sm italic text-[#8b735a]">{data.subtitle}</p>
-        <p className="text-xs mt-1 text-[#7b6a57]">{data.year}</p>
+        <h3 className="font-semibold text-lg text-foreground">{data.title}</h3>
+        <p className="text-sm text-muted-foreground">{data.subtitle}</p>
+        <p className="text-xs mt-2 text-primary font-medium">{data.year}</p>
       </div>
     </motion.div>
   );

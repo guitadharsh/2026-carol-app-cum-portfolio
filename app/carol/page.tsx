@@ -39,32 +39,25 @@ export default function SongIndexPage() {
   );
 
   return (
-    <div className="min-h-screen px-4 pb-24 max-w-xl mx-auto">
+    <main className="min-h-screen px-4 pb-24 max-w-2xl mx-auto">
       
       {/* Sticky Header */}
-      <div className="sticky top-0 z-40 backdrop-blur-lg bg-white/20 border-b border-gray-200/30 pt-5 pb-4 shadow-sm rounded-sm px-2 sm:px-0">
-        <h1 className="text-2xl sm:text-3xl font-bold mb-4 text-center text-gray-800 tracking-tight">
-          🎄 Carol Song Book
+      <div className="sticky top-0 z-40 backdrop-blur-xl bg-background/85 border-b border-border pt-5 pb-4 px-2 sm:px-0">
+        <p className="text-xs uppercase tracking-[0.26em] text-primary font-semibold text-center mb-2">Seasonal collection</p>
+        <h1 className="text-3xl sm:text-4xl font-serif font-medium mb-5 text-center text-foreground tracking-tight">
+          Carol Songbook
         </h1>
 
         <input
           placeholder="Search songs…"
-          className="
-            w-full p-3 rounded-2xl border 
-            shadow-md transition-all
-            focus:outline-none 
-            focus:ring-2 focus:ring-green-500 
-            focus:border-transparent
-            bg-white backdrop-blur-xl
-            text-base sm:text-lg
-          "
+          className="w-full p-3.5 rounded-2xl border border-input shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent bg-card text-foreground text-base sm:text-lg placeholder:text-muted-foreground"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
       </div>
 
       {/* Song List */}
-      <div className="mt-6 space-y-3">
+      <div className="mt-6 grid gap-3 sm:grid-cols-2">
         <AnimatePresence mode="popLayout">
           {filteredSongs.map((song) => (
             <motion.div
@@ -81,17 +74,9 @@ export default function SongIndexPage() {
               >
                 <Link
                   href={`/carol/${song.slug}`}
-                  className="
-                    block p-4 rounded-xl border 
-                    bg-white/90 backdrop-blur 
-                    shadow-sm hover:shadow-lg 
-                    transition-all duration-200
-                    hover:bg-green-50 hover:border-green-200
-                    active:bg-green-100
-                    text-center
-                  "
+                  className="block h-full p-5 rounded-2xl border border-border bg-card/90 shadow-sm hover:shadow-lg hover:border-primary/40 hover:-translate-y-0.5 transition-all duration-200 text-center"
                 >
-                  <p className="font-medium text-gray-900 text-lg">
+                <p lang="ml" className="font-malayalam font-medium text-foreground text-lg leading-relaxed">
                     {song.title}
                   </p>
                 </Link>
@@ -105,12 +90,12 @@ export default function SongIndexPage() {
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="text-center text-gray-400 mt-12 text-lg"
+            className="text-center text-muted-foreground mt-12 text-lg"
           >
             No songs found 😕
           </motion.p>
         )}
       </div>
-    </div>
+      </main>
   );
 }

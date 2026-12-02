@@ -19,7 +19,7 @@ export default function ExperienceModal({
       onClick={onClose}
     >
       <motion.div
-        className="bg-[#fffaf3] rounded-3xl shadow-xl overflow-hidden max-w-3xl w-[90%] flex flex-col md:flex-row"
+        className="bg-card rounded-[2rem] shadow-2xl border border-border overflow-hidden max-w-3xl w-[90%] flex flex-col md:flex-row"
         initial={{ scale: 0.9, opacity: 0, y: 20 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}
         exit={{ scale: 0.9, opacity: 0 }}
@@ -38,10 +38,10 @@ export default function ExperienceModal({
 
         {/* Text */}
         <div className="p-6 flex flex-col justify-center">
-          <h3 className="text-2xl font-bold text-[#5b4636]">{data.title}</h3>
-          <p className="text-md italic text-[#7a6550]">{data.subtitle}</p>
-          <p className="text-sm text-[#8b735a] mt-1">{data.year}</p>
-          <p className="text-sm text-[#4a3d31] mt-4 leading-relaxed">
+          <h3 className="text-2xl font-semibold text-foreground">{data.title}</h3>
+          <p className="text-md text-muted-foreground">{data.subtitle}</p>
+          <p className="text-sm text-primary mt-1">{data.year}</p>
+          <p className="text-sm text-muted-foreground mt-4 leading-relaxed">
             {data.description}
           </p>
         </div>
