@@ -3,6 +3,7 @@ export interface CarolSession {
   activeSongId: string | null;
   version: number;
   updatedAt: string;
+  updatedBy: string;
   isLeader: boolean;
 }
 
@@ -11,6 +12,7 @@ export interface CarolSessionRow {
   active_song_id: string | null;
   version: number | string;
   updated_at: string;
+  updated_by: string;
 }
 
 export function isCarolSessionRow(value: unknown): value is CarolSessionRow {
@@ -22,7 +24,8 @@ export function isCarolSessionRow(value: unknown): value is CarolSessionRow {
     (typeof row.active_song_id === "string" || row.active_song_id === null) &&
     (typeof row.version === "number" || typeof row.version === "string") &&
     Number.isFinite(Number(row.version)) &&
-    typeof row.updated_at === "string"
+    typeof row.updated_at === "string" &&
+    typeof row.updated_by === "string"
   );
 }
 
@@ -35,6 +38,7 @@ export function toCarolSession(
     activeSongId: row.active_song_id,
     version: Number(row.version),
     updatedAt: row.updated_at,
+    updatedBy: row.updated_by,
     isLeader,
   };
 }

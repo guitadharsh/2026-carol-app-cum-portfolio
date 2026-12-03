@@ -104,6 +104,26 @@ export function useCarolSession() {
     () => updateSharedSong(null),
     [updateSharedSong],
   );
+  const forceFollow = useCallback(async () => {
+    if (!sessionRef.current?.isLeader) {
+      throw new Error("Leader authorization is required to force live followers.");
+    }
+
+    const response = await fetch("/api/carol/force-follow", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionKey: CAROL_SESSION_KEY }),
+    });
+    const payload = (await response.json()) as SessionResponse;
+
+    if (!response.ok || !payload.session) {
+      if (response.status === 401) await refresh();
+      throw new Error(payload.error ?? "Unable to update live followers.");
+    }
+
+    applySession(payload.session);
+    setError(null);
+  }, [applySession, refresh]);
 
   useEffect(() => {
     const supabase = getCarolSupabaseClient();
@@ -176,5 +196,6 @@ export function useCarolSession() {
     refresh,
     selectSong,
     stopBroadcast,
+    forceFollow,
   };
 }

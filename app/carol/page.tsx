@@ -7,6 +7,7 @@ import { ChevronRight, Radio, Search, Sparkles, X } from "lucide-react";
 import CarolLeaderControls from "@/components/carol/CarolLeaderControls";
 import CarolSongSuggester from "@/components/carol/CarolSongSuggester";
 import { CAROL_SESSION_KEY } from "@/lib/carol/constants";
+import { consumeCarolForceFollow } from "@/lib/carol/follow-mode";
 import { songs } from "@/lib/songs";
 import { useCarolSession } from "@/hooks/useCarolSession";
 
@@ -30,10 +31,13 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
     refresh,
     selectSong,
     stopBroadcast,
+    forceFollow,
   } = useCarolSession();
   const [query, setQuery] = useState("");
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const suggestionsDialogRef = useRef<HTMLDialogElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const firstSearchResultRef = useRef<HTMLButtonElement>(null);
   const [following, setFollowing] = useState<boolean | null>(() => {
     if (browse === "1") return false;
     if (typeof window === "undefined") return null;
@@ -76,6 +80,20 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
     }
   };
 
+  useEffect(() => {
+    if (!session || !consumeCarolForceFollow(session)) return;
+
+    try {
+      sessionStorage.setItem(browsePreferenceKey, "false");
+    } catch (storageError) {
+      console.warn("Unable to save Carol follow preference:", storageError);
+    }
+
+    if (!isAdminView && session.activeSongId) {
+      router.replace(`/carol/${session.activeSongId}`);
+    }
+  }, [isAdminView, router, session]);
+
   const openSong = useCallback(
     async (songId: string) => {
       setActionError(null);
@@ -91,12 +109,22 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
     [isAdminView, router, selectSong, session?.isLeader],
   );
 
-  const normalizedQuery = query.toLowerCase().replace(/\s+/g, "-");
+  const openSongWithFeedback = (songId: string) => {
+    void openSong(songId).catch((openError: unknown) => {
+      setActionError(
+        openError instanceof Error ? openError.message : "Unable to open the song.",
+      );
+    });
+  };
+
+  const searchTerm = query.trim();
+  const normalizedQuery = searchTerm.toLowerCase().replace(/\s+/g, "-");
+  const showSearchSuggestions = searchTerm.length > 0;
   const showFollowLive =
     !isAdminView && Boolean(session?.activeSongId) && following === false;
   const filteredSongs = songs.filter(
     (song) =>
-      song.title.toLowerCase().includes(query.toLowerCase()) ||
+      song.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       song.slug.toLowerCase().includes(normalizedQuery),
   );
 
@@ -112,24 +140,43 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
         <div
           role="search"
           aria-label="Search the Carol songbook"
-          className="group flex min-h-14 items-center gap-2 rounded-2xl border border-border/80 bg-card/90 px-3 py-1.5 shadow-sm transition-colors duration-200 hover:border-primary/30 focus-within:border-primary/50 focus-within:ring-4 focus-within:ring-primary/10"
+          className="group relative z-50 flex min-h-14 items-center gap-2 rounded-2xl border border-border/80 bg-card/90 px-3 py-1.5 shadow-sm transition-colors duration-200 hover:border-primary/30 focus-within:border-primary/50 focus-within:ring-4 focus-within:ring-primary/10"
         >
           <Search
             className="h-5 w-5 shrink-0 text-muted-foreground transition-colors group-focus-within:text-primary"
             aria-hidden="true"
           />
           <input
+            ref={searchInputRef}
             aria-label="Search songs"
+            aria-controls={
+              showSearchSuggestions ? "carol-song-search-results" : undefined
+            }
             placeholder="Search songs…"
             className="min-w-0 flex-1 bg-transparent py-2.5 text-base text-foreground outline-none placeholder:text-muted-foreground sm:text-lg"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (
+                event.key === "ArrowDown" &&
+                showSearchSuggestions &&
+                filteredSongs.length > 0
+              ) {
+                event.preventDefault();
+                firstSearchResultRef.current?.focus();
+              } else if (event.key === "Escape" && showSearchSuggestions) {
+                setQuery("");
+              }
+            }}
           />
           {query && (
             <button
               type="button"
               aria-label="Clear song search"
-              onClick={() => setQuery("")}
+              onClick={() => {
+                setQuery("");
+                searchInputRef.current?.focus();
+              }}
               className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
             >
               <X className="h-4 w-4" aria-hidden="true" />
@@ -155,6 +202,64 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
               </motion.button>
             )}
           </AnimatePresence>
+          <AnimatePresence initial={false}>
+            {showSearchSuggestions && (
+              <motion.div
+                key="search-results"
+                id="carol-song-search-results"
+                role="region"
+                aria-label="Song search suggestions"
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.16, ease: "easeOut" }}
+                className="absolute left-0 right-0 top-full z-50 mt-2 max-h-[min(45dvh,20rem)] overflow-y-auto rounded-2xl border border-border bg-popover/95 p-1.5 text-popover-foreground shadow-xl backdrop-blur-xl"
+              >
+                {filteredSongs.length > 0 ? (
+                  <>
+                    <ul className="space-y-0.5">
+                      {filteredSongs.map((song, index) => (
+                        <li key={song.slug}>
+                          <button
+                            ref={index === 0 ? firstSearchResultRef : undefined}
+                            type="button"
+                            onClick={() => openSongWithFeedback(song.slug)}
+                            className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
+                          >
+                            <span
+                              lang="ml"
+                              className="truncate font-malayalam text-base font-medium text-foreground"
+                            >
+                              {song.title}
+                            </span>
+                            <ChevronRight
+                              className="h-4 w-4 shrink-0 text-muted-foreground"
+                              aria-hidden="true"
+                            />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    <p
+                      role="status"
+                      aria-live="polite"
+                      className="border-t border-border/70 px-3 py-2 text-[11px] text-muted-foreground"
+                    >
+                      {filteredSongs.length}{" "}
+                      {filteredSongs.length === 1 ? "song found" : "songs found"}
+                    </p>
+                  </>
+                ) : (
+                  <p
+                    role="status"
+                    className="px-4 py-6 text-center text-sm text-muted-foreground"
+                  >
+                    No songs found. Try another search.
+                  </p>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </header>
 
@@ -168,6 +273,7 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
             error={error}
             onRefresh={refresh}
             onStopBroadcast={stopBroadcast}
+            onForceFollow={forceFollow}
           />
         )}
         {actionError && (
@@ -203,57 +309,42 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
         </button>
       </div>
 
-      <section aria-label="Carol songs" className="mt-6">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="font-serif text-xl font-medium text-foreground">
-            All songs
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            {isAdminView && session?.isLeader
-              ? "Selecting a song broadcasts it to everyone."
-              : "Select a song to view its lyrics."}
-          </p>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <AnimatePresence mode="popLayout">
-            {filteredSongs.map((song) => (
-              <motion.button
-                key={song.slug}
-                type="button"
-                onClick={() => {
-                  void openSong(song.slug).catch((openError: unknown) => {
-                    setActionError(
-                      openError instanceof Error
-                        ? openError.message
-                        : "Unable to open the song.",
-                    );
-                  });
-                }}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                whileTap={{ scale: 0.985 }}
-                transition={{ duration: 0.22, ease: "easeOut" }}
-                layout
-                className="group rounded-2xl border border-border bg-card/90 p-5 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"
-              >
-                <span lang="ml" className="font-malayalam text-lg font-medium leading-relaxed text-foreground">
-                  {song.title}
-                </span>
-              </motion.button>
-            ))}
-          </AnimatePresence>
-        </div>
-        {filteredSongs.length === 0 && (
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="mt-12 text-center text-lg text-muted-foreground"
-          >
-            No songs found.
-          </motion.p>
-        )}
-      </section>
+      {!showSearchSuggestions && (
+        <section aria-label="Carol songs" className="mt-6">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="font-serif text-xl font-medium text-foreground">
+              All songs
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              {isAdminView && session?.isLeader
+                ? "Selecting a song broadcasts it to everyone."
+                : "Select a song to view its lyrics."}
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <AnimatePresence mode="popLayout">
+              {filteredSongs.map((song) => (
+                <motion.button
+                  key={song.slug}
+                  type="button"
+                  onClick={() => openSongWithFeedback(song.slug)}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -12 }}
+                  whileTap={{ scale: 0.985 }}
+                  transition={{ duration: 0.22, ease: "easeOut" }}
+                  layout
+                  className="group rounded-2xl border border-border bg-card/90 p-5 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"
+                >
+                  <span lang="ml" className="font-malayalam text-lg font-medium leading-relaxed text-foreground">
+                    {song.title}
+                  </span>
+                </motion.button>
+              ))}
+            </AnimatePresence>
+          </div>
+        </section>
+      )}
 
       <dialog
         id="carol-song-suggestions"

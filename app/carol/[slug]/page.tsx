@@ -8,6 +8,7 @@ import CarolLiveReactions from "@/components/carol/CarolLiveReactions";
 import CarolLeaderControls from "@/components/carol/CarolLeaderControls";
 import { useCarolSession } from "@/hooks/useCarolSession";
 import { CAROL_SESSION_KEY } from "@/lib/carol/constants";
+import { consumeCarolForceFollow } from "@/lib/carol/follow-mode";
 import { songs } from "@/lib/songs";
 
 type SongPageProps = {
@@ -27,6 +28,7 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
     refresh,
     selectSong,
     stopBroadcast,
+    forceFollow,
   } = useCarolSession();
   const [slug, setSlug] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
@@ -50,6 +52,22 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
   }, [params, searchParams]);
 
   const song = songs.find((item) => item.slug === slug);
+
+  useEffect(() => {
+    if (
+      !slug ||
+      !session?.activeSongId ||
+      !consumeCarolForceFollow(session)
+    ) {
+      return;
+    }
+
+    if (preview || session.activeSongId !== slug) {
+      router.replace(
+        `/carol/${session.activeSongId}${adminView ? "?admin=kidu" : ""}`,
+      );
+    }
+  }, [adminView, preview, router, session, slug]);
 
   useEffect(() => {
     if (preview || !slug || !session) return;
@@ -163,6 +181,7 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
             error={error}
             onRefresh={refresh}
             onStopBroadcast={stopBroadcast}
+            onForceFollow={forceFollow}
           />
         </div>
       )}

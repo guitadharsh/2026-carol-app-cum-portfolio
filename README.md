@@ -50,6 +50,8 @@ The portfolio is live at [adharshd.in](https://adharshd.in).
 
 - Search Malayalam carol titles and read lyrics in the Chilanka typeface.
 - Broadcast song selections to followers using Supabase Realtime.
+- Use the leader-only **Force live** control to bring browsing viewers back to
+  the active song.
 - End leader mode to clear the shared song and return followers to the songbook.
 - Follow live in a focused, mobile-friendly lyrics view, or exit to browse
   independently.
@@ -101,10 +103,12 @@ Supabase SQL Editor. Use a new query for each migration:
 
 1. `20261203000000_create_carol_sessions.sql`
 2. `20261204000000_add_carol_live_reactions.sql`
+3. `20261204013000_add_carol_force_follow.sql`
 
 The first migration creates the shared Carol session and leader-login
 rate-limiting. The second adds per-song reaction limits and the live reaction
-stream. If the first migration is already applied, run only the second one. A
+stream. The third adds the leader-only Force live action. If earlier migrations
+are already applied, run only the remaining migration files in order. A
 successful migration may report “Success. No rows returned.”
 
 ### 4. Start the development server

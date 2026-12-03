@@ -14,6 +14,7 @@ interface CarolLeaderControlsProps {
   error: string | null;
   onRefresh: () => Promise<void>;
   onStopBroadcast: () => Promise<void>;
+  onForceFollow: () => Promise<void>;
 }
 
 export default function CarolLeaderControls({
@@ -24,10 +25,12 @@ export default function CarolLeaderControls({
   error,
   onRefresh,
   onStopBroadcast,
+  onForceFollow,
 }: CarolLeaderControlsProps) {
   const [pin, setPin] = useState("");
   const [authError, setAuthError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [forcing, setForcing] = useState(false);
 
   const signIn = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -86,6 +89,25 @@ export default function CarolLeaderControls({
     }
   };
 
+  const forceLive = async () => {
+    setBusy(true);
+    setForcing(true);
+    setAuthError(null);
+
+    try {
+      await onForceFollow();
+    } catch (forceError) {
+      setAuthError(
+        forceError instanceof Error
+          ? forceError.message
+          : "Unable to update live followers.",
+      );
+    } finally {
+      setForcing(false);
+      setBusy(false);
+    }
+  };
+
   const connected = connection === "connected";
   const activeSong = songs.find((song) => song.slug === session?.activeSongId);
   const isLeaderView = adminView && session?.isLeader;
@@ -120,15 +142,28 @@ export default function CarolLeaderControls({
         </div>
 
         {isLeaderView ? (
-          <button
-            type="button"
-            onClick={signOut}
-            disabled={busy}
-            className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-2 text-sm text-muted-foreground transition hover:bg-secondary hover:text-foreground disabled:opacity-60"
-          >
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-            End leader mode
-          </button>
+          <div className="flex items-center gap-2">
+            {session.activeSongId && (
+              <button
+                type="button"
+                onClick={forceLive}
+                disabled={busy}
+                className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-3 py-2 text-sm font-medium text-primary transition hover:bg-primary/10 disabled:opacity-60"
+              >
+                <Radio className="h-4 w-4" aria-hidden="true" />
+                {forcing ? "Updating…" : "Force live"}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={signOut}
+              disabled={busy}
+              className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-2 text-sm text-muted-foreground transition hover:bg-secondary hover:text-foreground disabled:opacity-60"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              End leader mode
+            </button>
+          </div>
         ) : adminView ? (
           <form onSubmit={signIn} className="flex items-center gap-2">
             <label className="sr-only" htmlFor="carol-leader-pin">
