@@ -153,7 +153,7 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   padding-top: max(env(safe-area-inset-top), 0.5rem);
-  padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
+  padding-bottom: max(calc(env(safe-area-inset-bottom) + 6rem), 6.5rem);
 }
 
 ::selection {

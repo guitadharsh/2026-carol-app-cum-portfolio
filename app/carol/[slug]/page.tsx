@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
+import CarolLiveReactions from "@/components/carol/CarolLiveReactions";
 import CarolLeaderControls from "@/components/carol/CarolLeaderControls";
 import { useCarolSession } from "@/hooks/useCarolSession";
 import { CAROL_SESSION_KEY } from "@/lib/carol/constants";
@@ -88,6 +89,10 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
   const isLocalView = preview || !session?.activeSongId;
   const isLiveViewer =
     !adminView && !preview && session?.activeSongId === song.slug;
+  const canReactLive =
+    !preview &&
+    session?.activeSongId === song.slug &&
+    (!adminView || session.isLeader);
 
   const exitLiveSession = () => {
     try {
@@ -235,6 +240,13 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
         >
           Broadcast this song
         </button>
+      )}
+      {canReactLive && (
+        <CarolLiveReactions
+          key={song.slug}
+          songId={song.slug}
+          isLeader={Boolean(session?.isLeader)}
+        />
       )}
     </main>
   );

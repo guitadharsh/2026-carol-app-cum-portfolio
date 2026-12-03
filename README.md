@@ -38,11 +38,11 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 ## Carol live session setup
 
 The Carol songbook uses Supabase to persist the shared song and send Realtime
-updates. Apply `supabase/migrations/20261203000000_create_carol_sessions.sql`
-to the Supabase project before starting the application. The migration creates
-the initial `christmas-2026` session, read-only viewer access, leader login
-rate-limiting, and the Realtime publication. Additional session keys are
-created on first use.
+updates. Apply the migrations in `supabase/migrations/` to the Supabase project
+before starting the application. They create the initial `christmas-2026`
+session, read-only viewer access, leader login rate-limiting, live reactions,
+and their Realtime publication. Additional session keys are created on first
+use.
 
 Set these variables in local `.env.local` and in the Vercel project settings:
 
@@ -66,4 +66,6 @@ not grant leader access. The server still requires the configured leader PIN.
 Run `npm run test:carol` for recommendation tests and `npm run build` before
 deployment. To verify synchronization, open the Carol route in two independent
 browsers, authenticate one as leader, and select a song; the viewer should
-follow it and should not be able to change the shared song.
+follow it and should not be able to change the shared song. While a song is
+live, viewers can send one love, smile, or laughing reaction per song; the
+leader can send reactions freely and prompt everyone to sing the song once more.
