@@ -3,7 +3,7 @@
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronRight, Sparkles, X } from "lucide-react";
+import { ChevronRight, Radio, Sparkles, X } from "lucide-react";
 import CarolLeaderControls from "@/components/carol/CarolLeaderControls";
 import CarolSongSuggester from "@/components/carol/CarolSongSuggester";
 import { CAROL_SESSION_KEY } from "@/lib/carol/constants";
@@ -92,6 +92,8 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
   );
 
   const normalizedQuery = query.toLowerCase().replace(/\s+/g, "-");
+  const showFollowLive =
+    !isAdminView && Boolean(session?.activeSongId) && following === false;
   const filteredSongs = songs.filter(
     (song) =>
       song.title.toLowerCase().includes(query.toLowerCase()) ||
@@ -117,36 +119,43 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
       </header>
 
       <div className="mt-5 space-y-4">
-        <CarolLeaderControls
-          adminView={isAdminView}
-          following={following ?? true}
-          session={session}
-          connection={connection}
-          error={error}
-          onRefresh={refresh}
-          onStopBroadcast={stopBroadcast}
-        />
-        {session?.activeSongId && !(isAdminView && session.isLeader) && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/15 bg-primary/5 px-4 py-3">
-            <p className="text-sm text-foreground">
-              {following
-                ? "You’re following Sachu’s song selection."
-                : "Browsing is paused; the shared song stays unchanged."}
-            </p>
-            <button
-              type="button"
-              onClick={() => setBrowseLocally(Boolean(following))}
-              className="rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-primary transition hover:bg-secondary"
-            >
-              {following ? "Browse songs" : "Follow live"}
-            </button>
-          </div>
+        {isAdminView && (
+          <CarolLeaderControls
+            adminView={isAdminView}
+            following={following ?? true}
+            session={session}
+            connection={connection}
+            error={error}
+            onRefresh={refresh}
+            onStopBroadcast={stopBroadcast}
+          />
         )}
         {actionError && (
           <p role="status" className="text-sm text-destructive">
             {actionError}
           </p>
         )}
+        <AnimatePresence initial={false}>
+          {showFollowLive && (
+            <motion.div
+              key="follow-live"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.22, ease: "easeOut" }}
+              className="flex justify-end"
+            >
+              <button
+                type="button"
+                onClick={() => setBrowseLocally(false)}
+                className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-4 py-2 text-sm font-semibold text-primary shadow-sm transition hover:bg-primary/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                <Radio className="h-4 w-4" aria-hidden="true" />
+                Follow live
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
         <button
           type="button"
           aria-haspopup="dialog"

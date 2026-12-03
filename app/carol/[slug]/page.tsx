@@ -107,6 +107,12 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
 
   const sharedSong = songs.find((item) => item.slug === session?.activeSongId);
   const isLocalView = preview || !session?.activeSongId;
+  const showLiveSongNotice = Boolean(
+    isLocalView &&
+      session?.activeSongId &&
+      sharedSong &&
+      sharedSong.slug !== song.slug,
+  );
   const isLiveViewer =
     !adminView && !preview && session?.activeSongId === song.slug;
   const canReactLive =
@@ -161,21 +167,33 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
         </div>
       )}
 
-      {isLocalView && sharedSong && sharedSong.slug !== song.slug && (
-        <p className="mb-4 text-center text-sm text-muted-foreground">
-          Sachu is currently playing{" "}
-          <span lang="ml" className="font-malayalam text-foreground">
-            {sharedSong.title}
-          </span>
-          .{" "}
-          <Link
-            href={`/carol/${sharedSong.slug}${adminView ? "?admin=kidu" : ""}`}
-            className="font-medium text-primary underline-offset-4 hover:underline"
+      <AnimatePresence initial={false}>
+        {showLiveSongNotice && sharedSong && (
+          <motion.div
+            key={`live-song-${sharedSong.slug}`}
+            layout
+            initial={reduceMotion ? false : { opacity: 0, y: 8, height: 0 }}
+            animate={{ opacity: 1, y: 0, height: "auto" }}
+            exit={reduceMotion ? undefined : { opacity: 0, y: -6, height: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.24, ease: "easeOut" }}
+            className="overflow-hidden"
           >
-            Go to live song
-          </Link>
-        </p>
-      )}
+            <p className="mb-4 text-center text-sm text-muted-foreground">
+              Sachu is currently playing{" "}
+              <span lang="ml" className="font-malayalam text-foreground">
+                {sharedSong.title}
+              </span>
+              .{" "}
+              <Link
+                href={`/carol/${sharedSong.slug}${adminView ? "?admin=kidu" : ""}`}
+                className="font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Go to live song
+              </Link>
+            </p>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {actionError && (
         <p role="status" className="mb-4 text-sm text-destructive">
@@ -186,6 +204,7 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
       <AnimatePresence mode="wait" initial={false}>
         <motion.article
           key={song.slug}
+          layout="position"
           initial={reduceMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
