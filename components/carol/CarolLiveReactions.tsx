@@ -14,6 +14,7 @@ import { getCarolSupabaseClient } from "@/lib/carol/supabase-browser";
 
 const visitorIdStorageKey = `carol-reaction-visitor:${CAROL_SESSION_KEY}`;
 const reactionStoragePrefix = `carol-reacted:${CAROL_SESSION_KEY}:`;
+const maxReactionsPerSong = 5;
 
 const reactionEmojis: Record<CarolReactionType, string> = {
   love: "❤️",
@@ -24,12 +25,23 @@ const reactionEmojis: Record<CarolReactionType, string> = {
 
 interface FloatingReaction {
   event: CarolReactionEvent;
-  side: "left" | "right";
+  horizontalPosition: number;
 }
 
 interface ReactionResponse {
   event?: CarolReactionEvent;
   error?: string;
+  code?: string;
+}
+
+function getSavedReactionCount(songId: string): number {
+  const savedCount = localStorage.getItem(`${reactionStoragePrefix}${songId}`);
+  if (savedCount === "true") return 1;
+
+  const count = Number(savedCount);
+  return Number.isInteger(count)
+    ? Math.max(0, Math.min(maxReactionsPerSong, count))
+    : 0;
 }
 
 function getOrCreateVisitorId(): string {
@@ -48,7 +60,7 @@ export default function CarolLiveReactions({
   songId: string;
   isLeader: boolean;
 }) {
-  const [hasReacted, setHasReacted] = useState(false);
+  const [reactionCount, setReactionCount] = useState(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [floatingReactions, setFloatingReactions] = useState<
@@ -56,15 +68,19 @@ export default function CarolLiveReactions({
   >([]);
   const [announcement, setAnnouncement] = useState("");
   const pendingRef = useRef(false);
-  const reactedRef = useRef(false);
+  const reactionCountRef = useRef(0);
   const seenEventIds = useRef(new Set<string>());
   const reduceMotion = useReducedMotion();
 
-  const markReacted = () => {
-    reactedRef.current = true;
-    setHasReacted(true);
+  const markReactionCount = (count: number) => {
+    const savedCount = Math.max(0, Math.min(maxReactionsPerSong, count));
+    reactionCountRef.current = savedCount;
+    setReactionCount(savedCount);
     try {
-      localStorage.setItem(`${reactionStoragePrefix}${songId}`, "true");
+      localStorage.setItem(
+        `${reactionStoragePrefix}${songId}`,
+        String(savedCount),
+      );
     } catch (storageError) {
       console.warn("Unable to save Carol reaction preference:", storageError);
     }
@@ -85,12 +101,12 @@ export default function CarolLiveReactions({
         ...current.slice(-5),
         {
           event,
-          side: Math.random() < 0.5 ? "left" : "right",
+          horizontalPosition: 35 + Math.random() * 30,
         },
       ]);
 
       if (event.reaction === "repeat") {
-        setAnnouncement("The leader requested one more repeat of the song.");
+        setAnnouncement("The leader requested one more repeat line.");
       }
     },
     [songId],
@@ -98,20 +114,19 @@ export default function CarolLiveReactions({
 
   useEffect(() => {
     if (isLeader) {
-      reactedRef.current = false;
-      setHasReacted(false);
+      reactionCountRef.current = 0;
+      setReactionCount(0);
       return;
     }
 
     try {
-      const alreadyReacted =
-        localStorage.getItem(`${reactionStoragePrefix}${songId}`) === "true";
-      reactedRef.current = alreadyReacted;
-      setHasReacted(alreadyReacted);
+      const savedCount = getSavedReactionCount(songId);
+      reactionCountRef.current = savedCount;
+      setReactionCount(savedCount);
       setError(null);
     } catch (storageError) {
       console.warn("Unable to read Carol reaction preference:", storageError);
-      setError("Reactions need browser storage to limit each song to one.");
+      setError("Reactions need browser storage to enforce the five-per-song limit.");
     }
   }, [isLeader, songId]);
 
@@ -144,7 +159,12 @@ export default function CarolLiveReactions({
   }, [addFloatingReaction, songId]);
 
   const sendReaction = async (reaction: CarolReactionType) => {
-    if (pendingRef.current || (!isLeader && reactedRef.current)) return;
+    if (
+      pendingRef.current ||
+      (!isLeader && reactionCountRef.current >= maxReactionsPerSong)
+    ) {
+      return;
+    }
     if (reaction === "repeat" && !isLeader) return;
 
     pendingRef.current = true;
@@ -166,15 +186,19 @@ export default function CarolLiveReactions({
       const payload = (await response.json()) as ReactionResponse;
 
       if (!response.ok || !payload.event || !isCarolReactionEvent(payload.event)) {
-        if (!isLeader && response.status === 409) {
-          markReacted();
+        if (
+          !isLeader &&
+          response.status === 409 &&
+          payload.code === "reaction_limit"
+        ) {
+          markReactionCount(maxReactionsPerSong);
         }
         throw new Error(payload.error ?? "Unable to send this reaction.");
       }
 
       addFloatingReaction(payload.event);
       if (!isLeader) {
-        markReacted();
+        markReactionCount(reactionCountRef.current + 1);
       }
     } catch (reactionError) {
       setError(
@@ -190,21 +214,21 @@ export default function CarolLiveReactions({
 
   const buttonClass =
     "grid size-11 place-items-center rounded-full text-xl transition hover:bg-foreground/5 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-45";
-  const viewerDisabled = pending || hasReacted;
+  const reachedReactionLimit = reactionCount >= maxReactionsPerSong;
+  const viewerDisabled = pending || reachedReactionLimit;
 
   return (
     <>
       <div className="pointer-events-none fixed inset-0 z-[60] overflow-hidden">
         <AnimatePresence>
-          {floatingReactions.map(({ event, side }) => {
+          {floatingReactions.map(({ event, horizontalPosition }) => {
             return (
               <motion.div
                 key={event.id}
                 aria-hidden="true"
                 initial={{ x: 0, y: 0, opacity: 0, scale: 0.7 }}
                 animate={{
-                  x: side === "left" ? -4 : 4,
-                  y: reduceMotion ? -10 : "-20vh",
+                  y: reduceMotion ? -10 : "-28vh",
                   opacity: [0, 0.7, 0.7, 0],
                   scale: reduceMotion ? 1 : 1.15,
                 }}
@@ -219,19 +243,19 @@ export default function CarolLiveReactions({
                   );
                 }}
                 style={{
-                  left:
-                    side === "left"
-                      ? "clamp(0px, calc(50vw - 26rem), calc(50vw - 1rem))"
-                      : undefined,
-                  right:
-                    side === "right"
-                      ? "clamp(0px, calc(50vw - 26rem), calc(50vw - 1rem))"
-                      : undefined,
+                  left: `${horizontalPosition}%`,
                   bottom: "calc(env(safe-area-inset-bottom) + 4rem)",
                 }}
-                className="absolute text-2xl drop-shadow-sm"
+                className="absolute -translate-x-1/2 text-2xl drop-shadow-sm"
               >
-                {reactionEmojis[event.reaction]}
+                {event.reaction === "repeat" ? (
+                  <span className="flex items-center gap-2 whitespace-nowrap rounded-full border border-border/30 bg-background/60 px-3 py-1.5 text-sm font-semibold text-foreground shadow-md backdrop-blur-sm">
+                    <span className="text-xl">{reactionEmojis.repeat}</span>
+                    <span>Repeat line</span>
+                  </span>
+                ) : (
+                  reactionEmojis[event.reaction]
+                )}
               </motion.div>
             );
           })}
@@ -251,11 +275,11 @@ export default function CarolLiveReactions({
           <button
             type="button"
             aria-label={
-              !isLeader && hasReacted
-                ? "You have already reacted to this song"
+              !isLeader && reachedReactionLimit
+                ? "You have reached the five-reaction limit for this song"
                 : "Send a love reaction"
             }
-            title={!isLeader && hasReacted ? "Already sent" : "Love"}
+            title={!isLeader && reachedReactionLimit ? "Limit reached (5/5)" : "Love"}
             disabled={!isLeader && viewerDisabled}
             onClick={() => void sendReaction("love")}
             className={buttonClass}
@@ -265,11 +289,11 @@ export default function CarolLiveReactions({
           <button
             type="button"
             aria-label={
-              !isLeader && hasReacted
-                ? "You have already reacted to this song"
+              !isLeader && reachedReactionLimit
+                ? "You have reached the five-reaction limit for this song"
                 : "Send a smile reaction"
             }
-            title={!isLeader && hasReacted ? "Already sent" : "Smile"}
+            title={!isLeader && reachedReactionLimit ? "Limit reached (5/5)" : "Smile"}
             disabled={!isLeader && viewerDisabled}
             onClick={() => void sendReaction("smile")}
             className={buttonClass}
@@ -279,11 +303,11 @@ export default function CarolLiveReactions({
           <button
             type="button"
             aria-label={
-              !isLeader && hasReacted
-                ? "You have already reacted to this song"
+              !isLeader && reachedReactionLimit
+                ? "You have reached the five-reaction limit for this song"
                 : "Send a laughing reaction"
             }
-            title={!isLeader && hasReacted ? "Already sent" : "Laugh"}
+            title={!isLeader && reachedReactionLimit ? "Limit reached (5/5)" : "Laugh"}
             disabled={!isLeader && viewerDisabled}
             onClick={() => void sendReaction("laugh")}
             className={buttonClass}
@@ -302,8 +326,13 @@ export default function CarolLiveReactions({
               🔁
             </button>
           )}
-          {!isLeader && hasReacted && (
-            <span className="sr-only">Reaction sent for this song.</span>
+          {!isLeader && (
+            <span
+              aria-label={`${reactionCount} of ${maxReactionsPerSong} reactions sent`}
+              className="min-w-9 pr-1 text-center text-[10px] font-medium tabular-nums text-muted-foreground"
+            >
+              {reactionCount}/{maxReactionsPerSong}
+            </span>
           )}
         </div>
       </div>

@@ -7,7 +7,10 @@ import { ChevronRight, Radio, Search, Sparkles, X } from "lucide-react";
 import CarolLeaderControls from "@/components/carol/CarolLeaderControls";
 import CarolSongSuggester from "@/components/carol/CarolSongSuggester";
 import { CAROL_SESSION_KEY } from "@/lib/carol/constants";
-import { consumeCarolForceFollow } from "@/lib/carol/follow-mode";
+import {
+  consumeCarolForceFollow,
+  isCarolForceFollowEnabled,
+} from "@/lib/carol/follow-mode";
 import { songs } from "@/lib/songs";
 import { useCarolSession } from "@/hooks/useCarolSession";
 
@@ -63,7 +66,7 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
 
   useEffect(() => {
     if (
-      following &&
+      (following || isCarolForceFollowEnabled()) &&
       session?.activeSongId &&
       !isAdminView
     ) {

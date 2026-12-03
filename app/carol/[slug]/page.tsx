@@ -23,6 +23,7 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
   const router = useRouter();
   const {
     session,
+    forceFollowEnabled,
     connection,
     error,
     refresh,
@@ -248,13 +249,19 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
                   Following Sachu’s song selection
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={exitLiveSession}
-                className="text-xs font-medium text-muted-foreground underline-offset-4 transition hover:text-foreground hover:underline"
-              >
-                Exit live
-              </button>
+              {forceFollowEnabled ? (
+                <span className="text-xs font-medium text-primary">
+                  Follow mode active
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={exitLiveSession}
+                  className="text-xs font-medium text-muted-foreground underline-offset-4 transition hover:text-foreground hover:underline"
+                >
+                  Exit live
+                </button>
+              )}
             </div>
           )}
           <h1

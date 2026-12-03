@@ -90,12 +90,13 @@ export async function POST(request: NextRequest) {
 
     const outcome = result as Record<string, unknown>;
     if (outcome.accepted !== true) {
-      const alreadyReacted = outcome.reason === "already_reacted";
+      const reactionLimitReached = outcome.reason === "reaction_limit";
       return NextResponse.json(
         {
-          error: alreadyReacted
-            ? "You have already reacted to this song."
+          error: reactionLimitReached
+            ? "You have reached the five-reaction limit for this song."
             : "This song is no longer live.",
+          code: reactionLimitReached ? "reaction_limit" : "song_changed",
         },
         { status: 409 },
       );
