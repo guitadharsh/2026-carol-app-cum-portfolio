@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
@@ -20,12 +20,20 @@ type SongPageProps = {
 
 export default function SongPage({ params, searchParams }: SongPageProps) {
   const router = useRouter();
-  const { session, connection, error, refresh, selectSong } = useCarolSession();
+  const {
+    session,
+    connection,
+    error,
+    refresh,
+    selectSong,
+    stopBroadcast,
+  } = useCarolSession();
   const [slug, setSlug] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
   const [adminView, setAdminView] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const reduceMotion = useReducedMotion();
+  const wasLiveRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -44,17 +52,29 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
   const song = songs.find((item) => item.slug === slug);
 
   useEffect(() => {
-    if (
-      !preview &&
-      slug &&
-      session?.activeSongId &&
-      session.activeSongId !== slug
-    ) {
+    if (preview || !slug || !session) return;
+
+    if (session.activeSongId === slug) {
+      wasLiveRef.current = true;
+      return;
+    }
+
+    if (!session.activeSongId) {
+      if (wasLiveRef.current) {
+        if (adminView && session.isLeader) return;
+        router.replace(
+          adminView ? "/carol?admin=kidu" : "/carol?browse=1",
+        );
+      }
+      return;
+    }
+
+    if (session.activeSongId !== slug) {
       router.replace(
         `/carol/${session.activeSongId}${adminView ? "?admin=kidu" : ""}`,
       );
     }
-  }, [adminView, preview, router, session?.activeSongId, slug]);
+  }, [adminView, preview, router, session, slug]);
 
   const openAsLeader = async (songId: string) => {
     setActionError(null);
@@ -136,6 +156,7 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
             connection={connection}
             error={error}
             onRefresh={refresh}
+            onStopBroadcast={stopBroadcast}
           />
         </div>
       )}

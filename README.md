@@ -50,8 +50,10 @@ The portfolio is live at [adharshd.in](https://adharshd.in).
 
 - Search Malayalam carol titles and read lyrics in the Chilanka typeface.
 - Broadcast song selections to followers using Supabase Realtime.
+- End leader mode to clear the shared song and return followers to the songbook.
 - Follow live in a focused, mobile-friendly lyrics view, or exit to browse
   independently.
+- Open song suggestions in a compact dialog so the song list stays in view.
 - Send one ❤️ Love, 😊 Smile, or 😂 Laugh reaction per song; reactions animate
   across connected viewers.
 - Leader-only 🔁 repeat prompts, with live song suggestions based on recent

@@ -72,8 +72,8 @@ export function useCarolSession() {
     }
   }, [applySession]);
 
-  const selectSong = useCallback(
-    async (songId: string) => {
+  const updateSharedSong = useCallback(
+    async (songId: string | null) => {
       if (!sessionRef.current?.isLeader) {
         throw new Error("Leader authorization is required to change the shared song.");
       }
@@ -94,6 +94,15 @@ export function useCarolSession() {
       setError(null);
     },
     [applySession, refresh],
+  );
+
+  const selectSong = useCallback(
+    (songId: string) => updateSharedSong(songId),
+    [updateSharedSong],
+  );
+  const stopBroadcast = useCallback(
+    () => updateSharedSong(null),
+    [updateSharedSong],
   );
 
   useEffect(() => {
@@ -159,5 +168,13 @@ export function useCarolSession() {
     };
   }, [applySession, refresh]);
 
-  return { session, connection, loading, error, refresh, selectSong };
+  return {
+    session,
+    connection,
+    loading,
+    error,
+    refresh,
+    selectSong,
+    stopBroadcast,
+  };
 }

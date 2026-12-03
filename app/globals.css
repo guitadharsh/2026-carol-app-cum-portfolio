@@ -156,6 +156,11 @@ body {
   padding-bottom: max(calc(env(safe-area-inset-bottom) + 4rem), 4.5rem);
 }
 
+.carol-picker-dialog::backdrop {
+  background: rgb(17 24 39 / 45%);
+  backdrop-filter: blur(3px);
+}
+
 ::selection {
   color: #ffffff;
   background: #176b61;

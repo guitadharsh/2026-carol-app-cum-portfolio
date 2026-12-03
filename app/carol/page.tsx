@@ -1,8 +1,9 @@
 "use client";
 
-import { use, useCallback, useEffect, useState } from "react";
+import { use, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
+import { ChevronRight, Sparkles, X } from "lucide-react";
 import CarolLeaderControls from "@/components/carol/CarolLeaderControls";
 import CarolSongSuggester from "@/components/carol/CarolSongSuggester";
 import { CAROL_SESSION_KEY } from "@/lib/carol/constants";
@@ -22,8 +23,17 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
   const { admin, browse } = use(searchParams);
   const isAdminView = admin === "kidu";
   const router = useRouter();
-  const { session, connection, error, refresh, selectSong } = useCarolSession();
+  const {
+    session,
+    connection,
+    error,
+    refresh,
+    selectSong,
+    stopBroadcast,
+  } = useCarolSession();
   const [query, setQuery] = useState("");
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const suggestionsDialogRef = useRef<HTMLDialogElement>(null);
   const [following, setFollowing] = useState<boolean | null>(() => {
     if (browse === "1") return false;
     if (typeof window === "undefined") return null;
@@ -35,6 +45,17 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
     }
   });
   const [actionError, setActionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const dialog = suggestionsDialogRef.current;
+    if (!dialog) return;
+
+    if (suggestionsOpen && !dialog.open) {
+      dialog.showModal();
+    } else if (!suggestionsOpen && dialog.open) {
+      dialog.close();
+    }
+  }, [suggestionsOpen]);
 
   useEffect(() => {
     if (
@@ -81,7 +102,7 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
     <main className="mx-auto min-h-screen max-w-3xl px-4 pb-24">
       <header className="sticky top-0 z-40 border-b border-border bg-background/90 px-2 pb-4 pt-5 backdrop-blur-xl sm:px-0">
         <p className="mb-2 text-center text-xs font-semibold uppercase tracking-[0.26em] text-primary">
-          Seasonal collection
+          CSI CHUNAPPARA CHRISTMAS 2026
         </p>
         <h1 className="mb-5 text-center font-serif text-3xl font-medium tracking-tight text-foreground sm:text-4xl">
           Carol Songbook
@@ -103,6 +124,7 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
           connection={connection}
           error={error}
           onRefresh={refresh}
+          onStopBroadcast={stopBroadcast}
         />
         {session?.activeSongId && !(isAdminView && session.isLeader) && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/15 bg-primary/5 px-4 py-3">
@@ -125,11 +147,32 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
             {actionError}
           </p>
         )}
-        <CarolSongSuggester
-          activeSongId={session?.activeSongId ?? null}
-          isLeader={isAdminView && (session?.isLeader ?? false)}
-          onOpenSong={openSong}
-        />
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={suggestionsOpen}
+          aria-controls="carol-song-suggestions"
+          onClick={() => setSuggestionsOpen(true)}
+          className="flex w-full items-center justify-between gap-3 rounded-2xl border border-primary/15 bg-card/75 px-3 py-2.5 text-left shadow-sm transition hover:border-primary/30 hover:bg-card sm:px-4"
+        >
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-foreground">
+                Song picker
+              </span>
+              <span className="block truncate text-xs text-muted-foreground">
+                Get a suggestion from the songbook
+              </span>
+            </span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-primary sm:text-sm">
+            Open
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </span>
+        </button>
       </div>
 
       <section aria-label="Carol songs" className="mt-6">
@@ -183,6 +226,50 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
           </motion.p>
         )}
       </section>
+
+      <dialog
+        id="carol-song-suggestions"
+        ref={suggestionsDialogRef}
+        aria-labelledby="carol-song-suggestions-title"
+        onClose={() => setSuggestionsOpen(false)}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) {
+            event.currentTarget.close();
+          }
+        }}
+        className="carol-picker-dialog m-auto w-[calc(100%-1.5rem)] max-w-xl overflow-hidden rounded-3xl border border-border bg-background p-0 text-foreground shadow-2xl"
+      >
+        <div className="flex max-h-[85dvh] flex-col">
+          <header className="flex items-center justify-between gap-4 border-b border-border/70 bg-background/90 px-4 py-3 backdrop-blur-sm sm:px-5">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+                Carol songbook
+              </p>
+              <h2
+                id="carol-song-suggestions-title"
+                className="mt-1 font-serif text-xl font-medium text-foreground"
+              >
+                Song suggestions
+              </h2>
+            </div>
+            <button
+              type="button"
+              aria-label="Close song suggestions"
+              onClick={() => suggestionsDialogRef.current?.close()}
+              className="grid size-10 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </header>
+          <div className="min-h-0 overflow-y-auto p-3 sm:p-5">
+            <CarolSongSuggester
+              activeSongId={session?.activeSongId ?? null}
+              isLeader={isAdminView && (session?.isLeader ?? false)}
+              onOpenSong={openSong}
+            />
+          </div>
+        </div>
+      </dialog>
     </main>
   );
 }

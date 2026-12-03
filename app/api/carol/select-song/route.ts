@@ -21,14 +21,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
 
-  if (body.sessionKey !== CAROL_SESSION_KEY || !isCarolSongId(body.songId)) {
+  const songId = body.songId;
+  if (
+    body.sessionKey !== CAROL_SESSION_KEY ||
+    !(songId === null || isCarolSongId(songId))
+  ) {
     return NextResponse.json({ error: "Invalid session or song." }, { status: 400 });
   }
 
   try {
     const { data, error } = await getCarolSupabaseAdmin().rpc("select_carol_song", {
       p_session_key: CAROL_SESSION_KEY,
-      p_song_id: body.songId,
+      p_song_id: songId,
       p_updated_by: "leader",
     });
 

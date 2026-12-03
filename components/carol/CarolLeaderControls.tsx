@@ -13,6 +13,7 @@ interface CarolLeaderControlsProps {
   connection: CarolConnectionState;
   error: string | null;
   onRefresh: () => Promise<void>;
+  onStopBroadcast: () => Promise<void>;
 }
 
 export default function CarolLeaderControls({
@@ -22,6 +23,7 @@ export default function CarolLeaderControls({
   connection,
   error,
   onRefresh,
+  onStopBroadcast,
 }: CarolLeaderControlsProps) {
   const [pin, setPin] = useState("");
   const [authError, setAuthError] = useState<string | null>(null);
@@ -62,6 +64,7 @@ export default function CarolLeaderControls({
     setAuthError(null);
 
     try {
+      await onStopBroadcast();
       const response = await fetch("/api/carol/leader-auth", {
         method: "DELETE",
       });
