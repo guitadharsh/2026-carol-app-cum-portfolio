@@ -59,6 +59,10 @@ Use the same session key in all environments that should share a Carol session.
 Redeploy on Vercel after setting production variables. The service-role key and
 cookie-signing secret are server-only.
 
+Append `?admin=kidu` to `/carol` to reveal the leader sign-in control. This
+parameter only hides the control from the default page; it is public and does
+not grant leader access. The server still requires the configured leader PIN.
+
 Run `npm run test:carol` for recommendation tests and `npm run build` before
 deployment. To verify synchronization, open the Carol route in two independent
 browsers, authenticate one as leader, and select a song; the viewer should

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { use, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import CarolLeaderControls from "@/components/carol/CarolLeaderControls";
@@ -11,11 +11,21 @@ import { useCarolSession } from "@/hooks/useCarolSession";
 
 const browsePreferenceKey = `carol-browse-locally:${CAROL_SESSION_KEY}`;
 
-export default function SongIndexPage() {
+type SongIndexPageProps = {
+  searchParams: Promise<{
+    admin?: string | string[];
+    browse?: string | string[];
+  }>;
+};
+
+export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
+  const { admin, browse } = use(searchParams);
+  const isAdminView = admin === "kidu";
   const router = useRouter();
   const { session, connection, error, refresh, selectSong } = useCarolSession();
   const [query, setQuery] = useState("");
   const [following, setFollowing] = useState<boolean | null>(() => {
+    if (browse === "1") return false;
     if (typeof window === "undefined") return null;
     try {
       return sessionStorage.getItem(browsePreferenceKey) !== "true";
@@ -30,11 +40,11 @@ export default function SongIndexPage() {
     if (
       following &&
       session?.activeSongId &&
-      !session.isLeader
+      !isAdminView
     ) {
       router.replace(`/carol/${session.activeSongId}`);
     }
-  }, [following, router, session]);
+  }, [following, isAdminView, router, session]);
 
   const setBrowseLocally = (browseLocally: boolean) => {
     setFollowing(!browseLocally);
@@ -48,16 +58,16 @@ export default function SongIndexPage() {
   const openSong = useCallback(
     async (songId: string) => {
       setActionError(null);
-      if (session?.isLeader) {
+      if (isAdminView && session?.isLeader) {
         await selectSong(songId);
-        router.push(`/carol/${songId}`);
+        router.push(`/carol/${songId}?admin=kidu`);
         return;
       }
 
       setBrowseLocally(true);
       router.push(`/carol/${songId}?preview=1`);
     },
-    [router, selectSong, session?.isLeader],
+    [isAdminView, router, selectSong, session?.isLeader],
   );
 
   const normalizedQuery = query.toLowerCase().replace(/\s+/g, "-");
@@ -87,16 +97,18 @@ export default function SongIndexPage() {
 
       <div className="mt-5 space-y-4">
         <CarolLeaderControls
+          adminView={isAdminView}
+          following={following ?? true}
           session={session}
           connection={connection}
           error={error}
           onRefresh={refresh}
         />
-        {session?.activeSongId && !session.isLeader && (
+        {session?.activeSongId && !(isAdminView && session.isLeader) && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/15 bg-primary/5 px-4 py-3">
             <p className="text-sm text-foreground">
               {following
-                ? "You’re following the live Carol."
+                ? "You’re following Sachu’s song selection."
                 : "Local browsing is paused; the shared song will not change."}
             </p>
             <button
@@ -115,7 +127,7 @@ export default function SongIndexPage() {
         )}
         <CarolSongSuggester
           activeSongId={session?.activeSongId ?? null}
-          isLeader={session?.isLeader ?? false}
+          isLeader={isAdminView && (session?.isLeader ?? false)}
           onOpenSong={openSong}
         />
       </div>
@@ -126,7 +138,7 @@ export default function SongIndexPage() {
             All songs
           </h2>
           <p className="text-xs text-muted-foreground">
-            {session?.isLeader
+            {isAdminView && session?.isLeader
               ? "Selecting a song broadcasts it to everyone."
               : "Open a song to preview it locally."}
           </p>
@@ -158,7 +170,9 @@ export default function SongIndexPage() {
                   {song.title}
                 </span>
                 <span className="mt-2 block text-xs text-muted-foreground transition group-hover:text-primary">
-                  {session?.isLeader ? "Broadcast song" : "Preview locally"}
+                  {isAdminView && session?.isLeader
+                    ? "Broadcast song"
+                    : "Preview locally"}
                 </span>
               </motion.button>
             ))}

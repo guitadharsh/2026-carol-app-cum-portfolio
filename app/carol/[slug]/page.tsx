@@ -3,14 +3,19 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Radio } from "lucide-react";
 import Link from "next/link";
 import CarolLeaderControls from "@/components/carol/CarolLeaderControls";
 import { useCarolSession } from "@/hooks/useCarolSession";
+import { CAROL_SESSION_KEY } from "@/lib/carol/constants";
 import { songs } from "@/lib/songs";
 
 type SongPageProps = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ preview?: string }>;
+  searchParams: Promise<{
+    preview?: string | string[];
+    admin?: string | string[];
+  }>;
 };
 
 export default function SongPage({ params, searchParams }: SongPageProps) {
@@ -18,6 +23,7 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
   const { session, connection, error, refresh, selectSong } = useCarolSession();
   const [slug, setSlug] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
+  const [adminView, setAdminView] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const reduceMotion = useReducedMotion();
 
@@ -27,6 +33,7 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
       if (!active) return;
       setSlug(routeParams.slug);
       setPreview(query.preview === "1");
+      setAdminView(query.admin === "kidu");
     });
 
     return () => {
@@ -43,15 +50,17 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
       session?.activeSongId &&
       session.activeSongId !== slug
     ) {
-      router.replace(`/carol/${session.activeSongId}`);
+      router.replace(
+        `/carol/${session.activeSongId}${adminView ? "?admin=kidu" : ""}`,
+      );
     }
-  }, [preview, router, session?.activeSongId, slug]);
+  }, [adminView, preview, router, session?.activeSongId, slug]);
 
   const openAsLeader = async (songId: string) => {
     setActionError(null);
     try {
       await selectSong(songId);
-      router.replace(`/carol/${songId}`);
+      router.replace(`/carol/${songId}?admin=kidu`);
     } catch (selectionError) {
       setActionError(
         selectionError instanceof Error
@@ -79,19 +88,33 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
   const sharedSong = songs.find((item) => item.slug === session?.activeSongId);
   const isLiveSong = !preview && session?.activeSongId === song.slug;
   const isLocalView = preview || !session?.activeSongId;
+  const isLiveViewer = !adminView && Boolean(session?.activeSongId);
+
+  const exitLiveSession = () => {
+    try {
+      sessionStorage.setItem(
+        `carol-browse-locally:${CAROL_SESSION_KEY}`,
+        "true",
+      );
+    } catch (storageError) {
+      console.warn("Unable to save Carol browse preference:", storageError);
+    }
+    router.push("/carol?browse=1");
+  };
 
   return (
     <main className="mx-auto min-h-screen max-w-3xl px-4 py-8 pb-24">
       <div className="mb-5 flex items-center justify-between gap-3">
         <Link
-          href="/carol"
+          href={adminView ? "/carol?admin=kidu" : "/carol"}
           className="rounded-full border border-border bg-card px-4 py-2 text-sm text-foreground transition hover:bg-secondary"
         >
           Songbook
         </Link>
         {isLiveSong ? (
-          <span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary">
-            Following live song
+          <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-primary" aria-hidden="true" />
+            Live song
           </span>
         ) : (
           <span className="rounded-full bg-secondary px-3 py-1.5 text-xs font-medium text-muted-foreground">
@@ -102,6 +125,8 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
 
       <div className="mb-6">
         <CarolLeaderControls
+          adminView={adminView}
+          following={!preview && Boolean(session?.activeSongId)}
           session={session}
           connection={connection}
           error={error}
@@ -109,13 +134,52 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
         />
       </div>
 
+      {isLiveViewer && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-primary/20 bg-primary/5 p-4 sm:px-5"
+        >
+          <div className="flex items-start gap-3">
+            <div className="rounded-xl bg-primary/10 p-2 text-primary">
+              <Radio className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    connection === "connected"
+                      ? "animate-pulse bg-emerald-500"
+                      : "bg-amber-500"
+                  }`}
+                  aria-hidden="true"
+                />
+                {connection === "connected" ? "Live Carol session" : "Carol session"}
+              </p>
+              <p className="mt-1 text-sm text-foreground">
+                {preview
+                  ? `Sachu selected ${sharedSong?.title ?? "a song"}; you’re browsing locally.`
+                  : "You’re following Sachu’s song selection."}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={exitLiveSession}
+            className="rounded-full border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition hover:bg-secondary"
+          >
+            Exit live session
+          </button>
+        </div>
+      )}
+
       {isLocalView && sharedSong && sharedSong.slug !== song.slug && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/15 bg-primary/5 px-4 py-3">
           <p className="text-sm text-foreground">
             Live now: <span lang="ml" className="font-malayalam">{sharedSong.title}</span>
           </p>
           <Link
-            href={`/carol/${sharedSong.slug}`}
+            href={`/carol/${sharedSong.slug}${adminView ? "?admin=kidu" : ""}`}
             className="rounded-full bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
           >
             Return to live song
@@ -171,7 +235,7 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
         </motion.article>
       </AnimatePresence>
 
-      {session?.isLeader && session.activeSongId !== song.slug && (
+      {adminView && session?.isLeader && session.activeSongId !== song.slug && (
         <button
           type="button"
           onClick={() => void openAsLeader(song.slug)}

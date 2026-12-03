@@ -7,6 +7,8 @@ import type { CarolConnectionState } from "@/hooks/useCarolSession";
 import { songs } from "@/lib/songs";
 
 interface CarolLeaderControlsProps {
+  adminView: boolean;
+  following: boolean;
   session: CarolSession | null;
   connection: CarolConnectionState;
   error: string | null;
@@ -14,6 +16,8 @@ interface CarolLeaderControlsProps {
 }
 
 export default function CarolLeaderControls({
+  adminView,
+  following,
   session,
   connection,
   error,
@@ -81,6 +85,7 @@ export default function CarolLeaderControls({
 
   const connected = connection === "connected";
   const activeSong = songs.find((song) => song.slug === session?.activeSongId);
+  const isLeaderView = adminView && session?.isLeader;
 
   return (
     <section className="rounded-2xl border border-border bg-card/80 p-4 shadow-sm backdrop-blur-sm">
@@ -93,7 +98,11 @@ export default function CarolLeaderControls({
           )}
           <div>
             <p className="text-sm font-semibold text-foreground">
-              {session?.isLeader ? "Leader mode" : "Following the Carol session"}
+              {isLeaderView
+                ? "Leader mode"
+                : following
+                  ? "Following Sachu’s song selection"
+                  : "Browsing songs locally"}
             </p>
             <p className="text-xs text-muted-foreground">
               {connected
@@ -107,7 +116,7 @@ export default function CarolLeaderControls({
           </div>
         </div>
 
-        {session?.isLeader ? (
+        {isLeaderView ? (
           <button
             type="button"
             onClick={signOut}
@@ -117,7 +126,7 @@ export default function CarolLeaderControls({
             <LogOut className="h-4 w-4" aria-hidden="true" />
             End leader mode
           </button>
-        ) : (
+        ) : adminView ? (
           <form onSubmit={signIn} className="flex items-center gap-2">
             <label className="sr-only" htmlFor="carol-leader-pin">
               Leader PIN
@@ -141,12 +150,12 @@ export default function CarolLeaderControls({
               {busy ? "Checking…" : "Leader"}
             </button>
           </form>
-        )}
+        ) : null}
       </div>
 
       {session?.activeSongId && (
         <p className="mt-3 flex items-center gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
-          {session.isLeader ? (
+          {isLeaderView ? (
             <Check className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
           ) : (
             <Radio className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
@@ -158,9 +167,9 @@ export default function CarolLeaderControls({
         </p>
       )}
 
-      {(authError || error) && (
+      {(error || (adminView && authError)) && (
         <p role="status" className="mt-3 text-sm text-destructive">
-          {authError ?? error}
+          {(adminView && authError) || error}
         </p>
       )}
     </section>
