@@ -15,19 +15,16 @@ import { getCarolSupabaseClient } from "@/lib/carol/supabase-browser";
 const visitorIdStorageKey = `carol-reaction-visitor:${CAROL_SESSION_KEY}`;
 const reactionStoragePrefix = `carol-reacted:${CAROL_SESSION_KEY}:`;
 
-const reactionPresentation: Record<
-  CarolReactionType,
-  { emoji: string; label: string }
-> = {
-  love: { emoji: "❤️", label: "Love" },
-  smile: { emoji: "😊", label: "Smile" },
-  laugh: { emoji: "😂", label: "Laugh" },
-  repeat: { emoji: "🔁", label: "Sing it once more!" },
+const reactionEmojis: Record<CarolReactionType, string> = {
+  love: "❤️",
+  smile: "😊",
+  laugh: "😂",
+  repeat: "🔁",
 };
 
 interface FloatingReaction {
   event: CarolReactionEvent;
-  horizontalOffset: number;
+  side: "left" | "right";
 }
 
 interface ReactionResponse {
@@ -88,12 +85,12 @@ export default function CarolLiveReactions({
         ...current.slice(-5),
         {
           event,
-          horizontalOffset: Math.round((Math.random() - 0.5) * 180),
+          side: Math.random() < 0.5 ? "left" : "right",
         },
       ]);
 
       if (event.reaction === "repeat") {
-        setAnnouncement("The leader asked everyone to sing the song once more.");
+        setAnnouncement("The leader requested one more repeat of the song.");
       }
     },
     [songId],
@@ -192,31 +189,28 @@ export default function CarolLiveReactions({
   };
 
   const buttonClass =
-    "flex min-w-14 flex-col items-center gap-0.5 rounded-2xl px-2 py-2 text-sm font-medium text-foreground transition hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-45";
+    "grid size-11 place-items-center rounded-full text-xl transition hover:bg-foreground/5 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-45";
   const viewerDisabled = pending || hasReacted;
 
   return (
     <>
       <div className="pointer-events-none fixed inset-0 z-[60] overflow-hidden">
         <AnimatePresence>
-          {floatingReactions.map(({ event, horizontalOffset }) => {
-            const presentation = reactionPresentation[event.reaction];
-            const isRepeat = event.reaction === "repeat";
-
+          {floatingReactions.map(({ event, side }) => {
             return (
               <motion.div
                 key={event.id}
                 aria-hidden="true"
-                initial={{ x: -50, y: 0, opacity: 0, scale: 0.65 }}
+                initial={{ x: 0, y: 0, opacity: 0, scale: 0.7 }}
                 animate={{
-                  x: horizontalOffset,
-                  y: reduceMotion ? -20 : "-48vh",
-                  opacity: [0, 1, 1, 0],
-                  scale: reduceMotion ? 1 : 1.35,
+                  x: side === "left" ? -4 : 4,
+                  y: reduceMotion ? -10 : "-20vh",
+                  opacity: [0, 0.7, 0.7, 0],
+                  scale: reduceMotion ? 1 : 1.15,
                 }}
                 exit={{ opacity: 0 }}
                 transition={{
-                  duration: reduceMotion ? 0.9 : 2.2,
+                  duration: reduceMotion ? 0.8 : 1.8,
                   ease: "easeOut",
                 }}
                 onAnimationComplete={() => {
@@ -225,19 +219,19 @@ export default function CarolLiveReactions({
                   );
                 }}
                 style={{
-                  left: "50%",
-                  bottom: "calc(env(safe-area-inset-bottom) + 5rem)",
+                  left:
+                    side === "left"
+                      ? "clamp(0px, calc(50vw - 26rem), calc(50vw - 1rem))"
+                      : undefined,
+                  right:
+                    side === "right"
+                      ? "clamp(0px, calc(50vw - 26rem), calc(50vw - 1rem))"
+                      : undefined,
+                  bottom: "calc(env(safe-area-inset-bottom) + 4rem)",
                 }}
-                className="absolute flex -translate-x-1/2 items-center gap-2 whitespace-nowrap drop-shadow-lg"
+                className="absolute text-2xl drop-shadow-sm"
               >
-                <span className={isRepeat ? "text-4xl" : "text-5xl"}>
-                  {presentation.emoji}
-                </span>
-                {isRepeat && (
-                  <span className="rounded-full border border-rose-300/50 bg-background/95 px-4 py-2 text-sm font-semibold text-foreground shadow-lg">
-                    {presentation.label}
-                  </span>
-                )}
+                {reactionEmojis[event.reaction]}
               </motion.div>
             );
           })}
@@ -252,69 +246,71 @@ export default function CarolLiveReactions({
         {announcement}
       </div>
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 flex justify-center px-3">
-        <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-border/80 bg-card/95 p-1.5 shadow-xl backdrop-blur-md">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 flex justify-center px-3">
+        <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-border/30 bg-background/25 p-1 backdrop-blur-sm shadow-md">
           <button
             type="button"
-            aria-label="Send a love reaction"
+            aria-label={
+              !isLeader && hasReacted
+                ? "You have already reacted to this song"
+                : "Send a love reaction"
+            }
+            title={!isLeader && hasReacted ? "Already sent" : "Love"}
             disabled={!isLeader && viewerDisabled}
             onClick={() => void sendReaction("love")}
             className={buttonClass}
           >
-            <span className="text-xl" aria-hidden="true">
-              ❤️
-            </span>
-            <span className="text-[11px]">Love</span>
+            ❤️
           </button>
           <button
             type="button"
-            aria-label="Send a smile reaction"
+            aria-label={
+              !isLeader && hasReacted
+                ? "You have already reacted to this song"
+                : "Send a smile reaction"
+            }
+            title={!isLeader && hasReacted ? "Already sent" : "Smile"}
             disabled={!isLeader && viewerDisabled}
             onClick={() => void sendReaction("smile")}
             className={buttonClass}
           >
-            <span className="text-xl" aria-hidden="true">
-              😊
-            </span>
-            <span className="text-[11px]">Smile</span>
+            😊
           </button>
           <button
             type="button"
-            aria-label="Send a laughing reaction"
+            aria-label={
+              !isLeader && hasReacted
+                ? "You have already reacted to this song"
+                : "Send a laughing reaction"
+            }
+            title={!isLeader && hasReacted ? "Already sent" : "Laugh"}
             disabled={!isLeader && viewerDisabled}
             onClick={() => void sendReaction("laugh")}
             className={buttonClass}
           >
-            <span className="text-xl" aria-hidden="true">
-              😂
-            </span>
-            <span className="text-[11px]">Laugh</span>
+            😂
           </button>
           {isLeader && (
             <button
               type="button"
               aria-label="Ask everyone to sing the song once more"
+              title="Ask for one more repeat"
               disabled={pending}
               onClick={() => void sendReaction("repeat")}
               className={buttonClass}
             >
-              <span className="text-xl" aria-hidden="true">
-                🔁
-              </span>
-              <span className="text-[11px]">Repeat</span>
+              🔁
             </button>
           )}
           {!isLeader && hasReacted && (
-            <span className="px-2 text-[10px] text-muted-foreground">
-              Sent
-            </span>
+            <span className="sr-only">Reaction sent for this song.</span>
           )}
         </div>
       </div>
       {error && (
         <p
           role="status"
-          className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full bg-card px-4 py-2 text-center text-xs text-destructive shadow-lg"
+          className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] left-1/2 z-50 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full border border-border/30 bg-background/45 px-4 py-2 text-center text-xs text-destructive shadow-md backdrop-blur-sm"
         >
           {error}
         </p>
