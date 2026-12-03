@@ -34,3 +34,32 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Carol live session setup
+
+The Carol songbook uses Supabase to persist the shared song and send Realtime
+updates. Apply `supabase/migrations/20261203000000_create_carol_sessions.sql`
+to the Supabase project before starting the application. The migration creates
+the initial `christmas-2026` session, read-only viewer access, leader login
+rate-limiting, and the Realtime publication. Additional session keys are
+created on first use.
+
+Set these variables in local `.env.local` and in the Vercel project settings:
+
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Browser Realtime access; database writes remain denied by RLS |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only API access; never expose or commit this value |
+| `CAROL_LEADER_PIN` | Secret of at least 8 characters used to enter leader mode |
+| `CAROL_LEADER_COOKIE_SECRET` | Random secret of at least 32 characters for signing the HttpOnly leader cookie |
+| `NEXT_PUBLIC_CAROL_SESSION_KEY` | Shared session key; defaults to `christmas-2026` |
+
+Use the same session key in all environments that should share a Carol session.
+Redeploy on Vercel after setting production variables. The service-role key and
+cookie-signing secret are server-only.
+
+Run `npm run test:carol` for recommendation tests and `npm run build` before
+deployment. To verify synchronization, open the Carol route in two independent
+browsers, authenticate one as leader, and select a song; the viewer should
+follow it and should not be able to change the shared song.

@@ -1,101 +1,179 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { songs as allSongs } from "@/lib/songs";
-import { motion, AnimatePresence } from "framer-motion";
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
+import CarolLeaderControls from "@/components/carol/CarolLeaderControls";
+import CarolSongSuggester from "@/components/carol/CarolSongSuggester";
+import { CAROL_SESSION_KEY } from "@/lib/carol/constants";
+import { songs } from "@/lib/songs";
+import { useCarolSession } from "@/hooks/useCarolSession";
+
+const browsePreferenceKey = `carol-browse-locally:${CAROL_SESSION_KEY}`;
 
 export default function SongIndexPage() {
-  const [songs, setSongs] = useState(allSongs);
+  const router = useRouter();
+  const { session, connection, error, refresh, selectSong } = useCarolSession();
   const [query, setQuery] = useState("");
+  const [following, setFollowing] = useState<boolean | null>(() => {
+    if (typeof window === "undefined") return null;
+    try {
+      return sessionStorage.getItem(browsePreferenceKey) !== "true";
+    } catch (storageError) {
+      console.warn("Carol browse preference is unavailable:", storageError);
+      return true;
+    }
+  });
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
-    const cachedRaw = localStorage.getItem("songs-cache");
-
-    if (cachedRaw) {
-      try {
-        const cached = JSON.parse(cachedRaw);
-        const isSameLength = cached.length === allSongs.length;
-        const isSameContent =
-          JSON.stringify(cached.map((s: any) => s.slug)) ===
-          JSON.stringify(allSongs.map((s) => s.slug));
-        if (isSameLength && isSameContent) {
-          setSongs(cached);
-          return;
-        }
-      } catch {}
+    if (
+      following &&
+      session?.activeSongId &&
+      !session.isLeader
+    ) {
+      router.replace(`/carol/${session.activeSongId}`);
     }
+  }, [following, router, session]);
 
-    localStorage.setItem("songs-cache", JSON.stringify(allSongs));
-    setSongs(allSongs);
-  }, []);
+  const setBrowseLocally = (browseLocally: boolean) => {
+    setFollowing(!browseLocally);
+    try {
+      sessionStorage.setItem(browsePreferenceKey, String(browseLocally));
+    } catch (storageError) {
+      console.warn("Unable to save Carol browse preference:", storageError);
+    }
+  };
+
+  const openSong = useCallback(
+    async (songId: string) => {
+      setActionError(null);
+      if (session?.isLeader) {
+        await selectSong(songId);
+        router.push(`/carol/${songId}`);
+        return;
+      }
+
+      setBrowseLocally(true);
+      router.push(`/carol/${songId}?preview=1`);
+    },
+    [router, selectSong, session?.isLeader],
+  );
 
   const normalizedQuery = query.toLowerCase().replace(/\s+/g, "-");
-
   const filteredSongs = songs.filter(
-    (s) =>
-      s.title.toLowerCase().includes(query.toLowerCase()) ||
-      s.slug.toLowerCase().includes(normalizedQuery)
+    (song) =>
+      song.title.toLowerCase().includes(query.toLowerCase()) ||
+      song.slug.toLowerCase().includes(normalizedQuery),
   );
 
   return (
-    <main className="min-h-screen px-4 pb-24 max-w-2xl mx-auto">
-      
-      {/* Sticky Header */}
-      <div className="sticky top-0 z-40 backdrop-blur-xl bg-background/85 border-b border-border pt-5 pb-4 px-2 sm:px-0">
-        <p className="text-xs uppercase tracking-[0.26em] text-primary font-semibold text-center mb-2">Seasonal collection</p>
-        <h1 className="text-3xl sm:text-4xl font-serif font-medium mb-5 text-center text-foreground tracking-tight">
+    <main className="mx-auto min-h-screen max-w-3xl px-4 pb-24">
+      <header className="sticky top-0 z-40 border-b border-border bg-background/90 px-2 pb-4 pt-5 backdrop-blur-xl sm:px-0">
+        <p className="mb-2 text-center text-xs font-semibold uppercase tracking-[0.26em] text-primary">
+          Seasonal collection
+        </p>
+        <h1 className="mb-5 text-center font-serif text-3xl font-medium tracking-tight text-foreground sm:text-4xl">
           Carol Songbook
         </h1>
-
         <input
+          aria-label="Search songs"
           placeholder="Search songs…"
-          className="w-full p-3.5 rounded-2xl border border-input shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent bg-card text-foreground text-base sm:text-lg placeholder:text-muted-foreground"
+          className="w-full rounded-2xl border border-input bg-card p-3.5 text-base text-foreground shadow-sm transition placeholder:text-muted-foreground focus:border-transparent focus:outline-none focus:ring-2 focus:ring-ring sm:text-lg"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </header>
+
+      <div className="mt-5 space-y-4">
+        <CarolLeaderControls
+          session={session}
+          connection={connection}
+          error={error}
+          onRefresh={refresh}
+        />
+        {session?.activeSongId && !session.isLeader && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/15 bg-primary/5 px-4 py-3">
+            <p className="text-sm text-foreground">
+              {following
+                ? "You’re following the live Carol."
+                : "Local browsing is paused; the shared song will not change."}
+            </p>
+            <button
+              type="button"
+              onClick={() => setBrowseLocally(Boolean(following))}
+              className="rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-primary transition hover:bg-secondary"
+            >
+              {following ? "Browse songs" : "Follow live"}
+            </button>
+          </div>
+        )}
+        {actionError && (
+          <p role="status" className="text-sm text-destructive">
+            {actionError}
+          </p>
+        )}
+        <CarolSongSuggester
+          activeSongId={session?.activeSongId ?? null}
+          isLeader={session?.isLeader ?? false}
+          onOpenSong={openSong}
         />
       </div>
 
-      {/* Song List */}
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        <AnimatePresence mode="popLayout">
-          {filteredSongs.map((song) => (
-            <motion.div
-              key={song.slug}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.25, ease: "easeOut" }}
-              layout
-            >
-              <motion.div
-                whileTap={{ scale: 0.97 }}
-                transition={{ type: "spring", stiffness: 300 }}
+      <section aria-label="Carol songs" className="mt-6">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="font-serif text-xl font-medium text-foreground">
+            All songs
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            {session?.isLeader
+              ? "Selecting a song broadcasts it to everyone."
+              : "Open a song to preview it locally."}
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <AnimatePresence mode="popLayout">
+            {filteredSongs.map((song) => (
+              <motion.button
+                key={song.slug}
+                type="button"
+                onClick={() => {
+                  void openSong(song.slug).catch((openError: unknown) => {
+                    setActionError(
+                      openError instanceof Error
+                        ? openError.message
+                        : "Unable to open the song.",
+                    );
+                  });
+                }}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
+                whileTap={{ scale: 0.985 }}
+                transition={{ duration: 0.22, ease: "easeOut" }}
+                layout
+                className="group rounded-2xl border border-border bg-card/90 p-5 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"
               >
-                <Link
-                  href={`/carol/${song.slug}`}
-                  className="block h-full p-5 rounded-2xl border border-border bg-card/90 shadow-sm hover:shadow-lg hover:border-primary/40 hover:-translate-y-0.5 transition-all duration-200 text-center"
-                >
-                <p lang="ml" className="font-malayalam font-medium text-foreground text-lg leading-relaxed">
-                    {song.title}
-                  </p>
-                </Link>
-              </motion.div>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-
-        {/* Empty State */}
+                <span lang="ml" className="block font-malayalam text-lg font-medium leading-relaxed text-foreground">
+                  {song.title}
+                </span>
+                <span className="mt-2 block text-xs text-muted-foreground transition group-hover:text-primary">
+                  {session?.isLeader ? "Broadcast song" : "Preview locally"}
+                </span>
+              </motion.button>
+            ))}
+          </AnimatePresence>
+        </div>
         {filteredSongs.length === 0 && (
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="text-center text-muted-foreground mt-12 text-lg"
+            className="mt-12 text-center text-lg text-muted-foreground"
           >
-            No songs found 😕
+            No songs found.
           </motion.p>
         )}
-      </div>
-      </main>
+      </section>
+    </main>
   );
 }
