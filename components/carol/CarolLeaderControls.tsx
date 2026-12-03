@@ -102,7 +102,7 @@ export default function CarolLeaderControls({
                 ? "Leader mode"
                 : following
                   ? "Following Sachu’s song selection"
-                  : "Browsing songs locally"}
+                  : "Browsing songs"}
             </p>
             <p className="text-xs text-muted-foreground">
               {connected

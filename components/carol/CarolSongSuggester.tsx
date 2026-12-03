@@ -188,7 +188,7 @@ export default function CarolSongSuggester({
                   ? "Opening…"
                   : isLeader
                     ? "Broadcast & open"
-                    : "Preview locally"}
+                    : "Open song"}
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </button>
               <button

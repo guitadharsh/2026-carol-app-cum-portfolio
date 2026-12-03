@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { Chilanka, EB_Garamond, Geist } from "next/font/google";
 import "./globals.css";
@@ -23,6 +23,11 @@ export const metadata: Metadata = {
   manifest: "/manifest.json",
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
 export default async function RootLayout({
   children,
@@ -51,9 +56,9 @@ export default async function RootLayout({
         <RestrictedWrapper restrictedKeys={['carol']}>
           <MusicBox />
           <FloatingBar />
+          <SnowFall />
+          <SantaDance />
         </RestrictedWrapper>
-        <SnowFall />
-        <SantaDance />
         {/* <ChellomAssistant /> */}
       </body>
     </html>

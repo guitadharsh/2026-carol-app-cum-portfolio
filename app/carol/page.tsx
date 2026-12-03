@@ -109,7 +109,7 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
             <p className="text-sm text-foreground">
               {following
                 ? "You’re following Sachu’s song selection."
-                : "Local browsing is paused; the shared song will not change."}
+                : "Browsing is paused; the shared song stays unchanged."}
             </p>
             <button
               type="button"
@@ -140,7 +140,7 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
           <p className="text-xs text-muted-foreground">
             {isAdminView && session?.isLeader
               ? "Selecting a song broadcasts it to everyone."
-              : "Open a song to preview it locally."}
+              : "Select a song to view its lyrics."}
           </p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -166,13 +166,8 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
                 layout
                 className="group rounded-2xl border border-border bg-card/90 p-5 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"
               >
-                <span lang="ml" className="block font-malayalam text-lg font-medium leading-relaxed text-foreground">
+                <span lang="ml" className="font-malayalam text-lg font-medium leading-relaxed text-foreground">
                   {song.title}
-                </span>
-                <span className="mt-2 block text-xs text-muted-foreground transition group-hover:text-primary">
-                  {isAdminView && session?.isLeader
-                    ? "Broadcast song"
-                    : "Preview locally"}
                 </span>
               </motion.button>
             ))}

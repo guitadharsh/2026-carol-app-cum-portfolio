@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Radio } from "lucide-react";
 import Link from "next/link";
 import CarolLeaderControls from "@/components/carol/CarolLeaderControls";
 import { useCarolSession } from "@/hooks/useCarolSession";
@@ -86,9 +85,9 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
   }
 
   const sharedSong = songs.find((item) => item.slug === session?.activeSongId);
-  const isLiveSong = !preview && session?.activeSongId === song.slug;
   const isLocalView = preview || !session?.activeSongId;
-  const isLiveViewer = !adminView && Boolean(session?.activeSongId);
+  const isLiveViewer =
+    !adminView && !preview && session?.activeSongId === song.slug;
 
   const exitLiveSession = () => {
     try {
@@ -103,88 +102,53 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
   };
 
   return (
-    <main className="mx-auto min-h-screen max-w-3xl px-4 py-8 pb-24">
-      <div className="mb-5 flex items-center justify-between gap-3">
+    <main
+      className={
+        isLiveViewer
+          ? "carol-live-page mx-auto w-full max-w-3xl px-3 sm:px-4"
+          : "mx-auto min-h-screen max-w-3xl px-4 py-8 pb-24"
+      }
+    >
+      <div
+        className={
+          isLiveViewer ? "hidden" : "mb-5 flex items-center justify-between gap-3"
+        }
+      >
         <Link
           href={adminView ? "/carol?admin=kidu" : "/carol"}
           className="rounded-full border border-border bg-card px-4 py-2 text-sm text-foreground transition hover:bg-secondary"
         >
           Songbook
         </Link>
-        {isLiveSong ? (
-          <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-primary" aria-hidden="true" />
-            Live song
-          </span>
-        ) : (
-          <span className="rounded-full bg-secondary px-3 py-1.5 text-xs font-medium text-muted-foreground">
-            Local preview
-          </span>
-        )}
       </div>
 
-      <div className="mb-6">
-        <CarolLeaderControls
-          adminView={adminView}
-          following={!preview && Boolean(session?.activeSongId)}
-          session={session}
-          connection={connection}
-          error={error}
-          onRefresh={refresh}
-        />
-      </div>
-
-      {isLiveViewer && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-primary/20 bg-primary/5 p-4 sm:px-5"
-        >
-          <div className="flex items-start gap-3">
-            <div className="rounded-xl bg-primary/10 p-2 text-primary">
-              <Radio className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div>
-              <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-                <span
-                  className={`h-2 w-2 rounded-full ${
-                    connection === "connected"
-                      ? "animate-pulse bg-emerald-500"
-                      : "bg-amber-500"
-                  }`}
-                  aria-hidden="true"
-                />
-                {connection === "connected" ? "Live Carol session" : "Carol session"}
-              </p>
-              <p className="mt-1 text-sm text-foreground">
-                {preview
-                  ? `Sachu selected ${sharedSong?.title ?? "a song"}; you’re browsing locally.`
-                  : "You’re following Sachu’s song selection."}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={exitLiveSession}
-            className="rounded-full border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition hover:bg-secondary"
-          >
-            Exit live session
-          </button>
+      {adminView && (
+        <div className="mb-6">
+          <CarolLeaderControls
+            adminView={adminView}
+            following={!preview && Boolean(session?.activeSongId)}
+            session={session}
+            connection={connection}
+            error={error}
+            onRefresh={refresh}
+          />
         </div>
       )}
 
       {isLocalView && sharedSong && sharedSong.slug !== song.slug && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/15 bg-primary/5 px-4 py-3">
-          <p className="text-sm text-foreground">
-            Live now: <span lang="ml" className="font-malayalam">{sharedSong.title}</span>
-          </p>
+        <p className="mb-4 text-center text-sm text-muted-foreground">
+          Sachu is currently playing{" "}
+          <span lang="ml" className="font-malayalam text-foreground">
+            {sharedSong.title}
+          </span>
+          .{" "}
           <Link
             href={`/carol/${sharedSong.slug}${adminView ? "?admin=kidu" : ""}`}
-            className="rounded-full bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
+            className="font-medium text-primary underline-offset-4 hover:underline"
           >
-            Return to live song
+            Go to live song
           </Link>
-        </div>
+        </p>
       )}
 
       {actionError && (
@@ -200,15 +164,43 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
           animate={{ opacity: 1, y: 0 }}
           exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
           transition={{ duration: 0.35 }}
+          className={
+            isLiveViewer
+              ? "rounded-3xl border border-rose-500/30 bg-rose-500/[0.02] p-4 shadow-[0_0_0_4px_rgba(244,63,94,0.04)] sm:p-6"
+              : ""
+          }
         >
+          {isLiveViewer && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-rose-500/15 pb-3 sm:mb-6 sm:pb-4"
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="motion-reduce:animate-none animate-pulse rounded-full bg-rose-600 px-2.5 py-1 text-[10px] font-bold tracking-[0.16em] text-white">
+                  LIVE
+                </span>
+                <span className="text-sm font-medium text-foreground">
+                  Following Sachu’s song selection
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={exitLiveSession}
+                className="text-xs font-medium text-muted-foreground underline-offset-4 transition hover:text-foreground hover:underline"
+              >
+                Exit live
+              </button>
+            </div>
+          )}
           <h1
             lang="ml"
-            className="mb-8 text-center font-malayalam text-3xl font-semibold leading-tight text-foreground sm:text-4xl"
+            className="mb-5 text-center font-malayalam text-2xl font-semibold leading-tight text-foreground sm:mb-8 sm:text-4xl"
           >
             {song.title}
           </h1>
 
-          <div className="space-y-5">
+          <div className="space-y-3 sm:space-y-5">
             {song.parts.map((part, index) => (
               <motion.section
                 key={`${song.slug}-${index}`}
@@ -218,14 +210,14 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
                   duration: reduceMotion ? 0 : 0.3,
                   delay: reduceMotion ? 0 : Math.min(index * 0.06, 0.3),
                 }}
-                className="rounded-2xl border border-border bg-card/90 p-5 shadow-sm sm:p-7"
+                className="rounded-xl border border-border bg-card/90 p-4 shadow-sm sm:rounded-2xl sm:p-7"
               >
                 <h2 className="mb-4 text-xs font-semibold uppercase tracking-[0.18em] text-primary">
                   {part.type === "chorus" ? "Chorus" : `Stanza ${index + 1}`}
                 </h2>
                 <pre
                   lang="ml"
-                  className="whitespace-pre-wrap font-malayalam text-lg leading-[2.1] text-foreground/90 sm:text-xl"
+                  className="whitespace-pre-wrap font-malayalam text-lg leading-[1.9] text-foreground/90 sm:text-xl sm:leading-[2.1]"
                 >
                   {Array.isArray(part.text) ? part.text.join("\n") : part.text}
                 </pre>

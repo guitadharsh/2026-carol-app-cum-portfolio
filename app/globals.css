@@ -149,6 +149,13 @@ body {
   overflow-x: hidden;
 }
 
+.carol-live-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-top: max(env(safe-area-inset-top), 0.5rem);
+  padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
+}
+
 ::selection {
   color: #ffffff;
   background: #176b61;
