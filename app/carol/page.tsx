@@ -3,7 +3,7 @@
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronRight, Radio, Sparkles, X } from "lucide-react";
+import { ChevronRight, Radio, Search, Sparkles, X } from "lucide-react";
 import CarolLeaderControls from "@/components/carol/CarolLeaderControls";
 import CarolSongSuggester from "@/components/carol/CarolSongSuggester";
 import { CAROL_SESSION_KEY } from "@/lib/carol/constants";
@@ -109,13 +109,53 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
         <h1 className="mb-5 text-center font-serif text-3xl font-medium tracking-tight text-foreground sm:text-4xl">
           Carol Songbook
         </h1>
-        <input
-          aria-label="Search songs"
-          placeholder="Search songs…"
-          className="w-full rounded-2xl border border-input bg-card p-3.5 text-base text-foreground shadow-sm transition placeholder:text-muted-foreground focus:border-transparent focus:outline-none focus:ring-2 focus:ring-ring sm:text-lg"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
+        <div
+          role="search"
+          aria-label="Search the Carol songbook"
+          className="group flex min-h-14 items-center gap-2 rounded-2xl border border-border/80 bg-card/90 px-3 py-1.5 shadow-sm transition-colors duration-200 hover:border-primary/30 focus-within:border-primary/50 focus-within:ring-4 focus-within:ring-primary/10"
+        >
+          <Search
+            className="h-5 w-5 shrink-0 text-muted-foreground transition-colors group-focus-within:text-primary"
+            aria-hidden="true"
+          />
+          <input
+            aria-label="Search songs"
+            placeholder="Search songs…"
+            className="min-w-0 flex-1 bg-transparent py-2.5 text-base text-foreground outline-none placeholder:text-muted-foreground sm:text-lg"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          {query && (
+            <button
+              type="button"
+              aria-label="Clear song search"
+              onClick={() => setQuery("")}
+              className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+          <AnimatePresence initial={false}>
+            {showFollowLive && (
+              <motion.button
+                key="follow-live"
+                type="button"
+                aria-label="Follow the live song"
+                title="Follow live"
+                initial={{ opacity: 0, scale: 0.94, x: 8 }}
+                animate={{ opacity: 1, scale: 1, x: 0 }}
+                exit={{ opacity: 0, scale: 0.94, x: 8 }}
+                transition={{ duration: 0.18, ease: "easeOut" }}
+                onClick={() => setBrowseLocally(false)}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-primary/15 bg-primary/10 px-2.5 py-2 text-xs font-semibold text-primary transition hover:bg-primary/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                <Radio className="h-4 w-4" aria-hidden="true" />
+                <span className="hidden min-[360px]:inline">Follow live</span>
+                <span className="min-[360px]:hidden">Follow</span>
+              </motion.button>
+            )}
+          </AnimatePresence>
+        </div>
       </header>
 
       <div className="mt-5 space-y-4">
@@ -135,27 +175,6 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
             {actionError}
           </p>
         )}
-        <AnimatePresence initial={false}>
-          {showFollowLive && (
-            <motion.div
-              key="follow-live"
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.22, ease: "easeOut" }}
-              className="flex justify-end"
-            >
-              <button
-                type="button"
-                onClick={() => setBrowseLocally(false)}
-                className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-4 py-2 text-sm font-semibold text-primary shadow-sm transition hover:bg-primary/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              >
-                <Radio className="h-4 w-4" aria-hidden="true" />
-                Follow live
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
         <button
           type="button"
           aria-haspopup="dialog"
