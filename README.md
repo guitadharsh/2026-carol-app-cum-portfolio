@@ -1,71 +1,144 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<p align="center">
+  <a href="https://adharshd.in">
+    <img src="./public/assets/images/og-image.png" alt="Adharsh D portfolio preview" width="100%" />
+  </a>
+</p>
 
-## Getting Started
+<h1 align="center">Adharsh D — Portfolio & Carol Live</h1>
 
-First, run the development server:
+<p align="center">
+  A personal portfolio and a real-time Malayalam Christmas carol experience,
+  built with care for design, music, and the details in between.
+</p>
+
+<p align="center">
+  <a href="https://adharshd.in">Visit the portfolio</a>
+  &nbsp;·&nbsp;
+  <a href="https://adharshd.in/carol">Open the Carol songbook</a>
+</p>
+
+<p align="center">
+  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16-black?logo=next.js" />
+  <img alt="React" src="https://img.shields.io/badge/React-19-149eca?logo=react&amp;logoColor=white" />
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&amp;logoColor=white" />
+  <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind_CSS-4-06b6d4?logo=tailwindcss&amp;logoColor=white" />
+  <img alt="Supabase" src="https://img.shields.io/badge/Supabase-Realtime-3ecf8e?logo=supabase&amp;logoColor=white" />
+</p>
+
+## About
+
+This project brings together two experiences:
+
+- **A modern personal portfolio** with full-screen, scroll-snapped sections for
+  the home page, about, experience, and contact.
+- **Carol Live**, a searchable Malayalam songbook where a leader can broadcast a
+  song and followers can enjoy the lyrics together in real time.
+
+The portfolio is live at [adharshd.in](https://adharshd.in).
+
+## Features
+
+### Portfolio
+
+- Responsive, full-height sections with smooth scrolling and Framer Motion
+  transitions.
+- A personal home page with a resume link and Malayalam text.
+- An interactive experience carousel with detail views.
+- A music player and seasonal visual effects on portfolio pages.
+
+### Carol Live
+
+- Search Malayalam carol titles and read lyrics in the Chilanka typeface.
+- Broadcast song selections to followers using Supabase Realtime.
+- Follow live in a focused, mobile-friendly lyrics view, or exit to browse
+  independently.
+- Send one ❤️ Love, 😊 Smile, or 😂 Laugh reaction per song; reactions animate
+  across connected viewers.
+- Leader-only 🔁 repeat prompts, with live song suggestions based on recent
+  selections.
+
+## Tech Stack
+
+| Area | Tools |
+| --- | --- |
+| Framework | Next.js App Router, React, TypeScript |
+| Styling & motion | Tailwind CSS, Framer Motion |
+| Live session | Supabase Postgres, RPC, and Realtime |
+| Fonts | Geist, EB Garamond, Chilanka |
+| Contact | EmailJS |
+
+## Run Locally
+
+### 1. Install dependencies
+
+```bash
+npm install
+```
+
+### 2. Configure environment variables
+
+Create `.env.local` in the project root:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your_publishable_key
+SUPABASE_SERVICE_ROLE_KEY=your_server_only_service_role_key
+CAROL_LEADER_PIN=choose_a_secret_at_least_8_characters
+CAROL_LEADER_COOKIE_SECRET=use_a_random_secret_at_least_32_characters
+NEXT_PUBLIC_CAROL_SESSION_KEY=christmas-2026
+```
+
+The session key is optional; when omitted, it defaults to `christmas-2026`.
+Never expose or commit the service-role key or cookie secret. Configure the
+same variables in Vercel for production, then redeploy.
+
+### 3. Apply the Supabase migrations
+
+Run the SQL files in `supabase/migrations/` **in chronological order** in the
+Supabase SQL Editor. Use a new query for each migration:
+
+1. `20261203000000_create_carol_sessions.sql`
+2. `20261204000000_add_carol_live_reactions.sql`
+
+The first migration creates the shared Carol session and leader-login
+rate-limiting. The second adds per-song reaction limits and the live reaction
+stream. If the first migration is already applied, run only the second one. A
+successful migration may report “Success. No rows returned.”
+
+### 4. Start the development server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Carol Leader & Follower Access
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Open `/carol?admin=kidu` to reveal the leader sign-in controls.
+- Enter the configured `CAROL_LEADER_PIN` to authenticate and broadcast a song.
+- Other visitors can open `/carol` to follow the selected song or browse on
+  their own.
 
-## Learn More
+The `admin=kidu` query parameter only reveals the sign-in interface; it is
+public and does **not** grant leader access. The server verifies the PIN-backed
+HttpOnly cookie for leader actions.
 
-To learn more about Next.js, take a look at the following resources:
+## Useful Commands
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run dev          # Start the local development server
+npm run build        # Create a production build
+npm run test:carol   # Run Carol song recommendation tests
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Project Structure
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-
-## Carol live session setup
-
-The Carol songbook uses Supabase to persist the shared song and send Realtime
-updates. Apply the migrations in `supabase/migrations/` to the Supabase project
-before starting the application. They create the initial `christmas-2026`
-session, read-only viewer access, leader login rate-limiting, live reactions,
-and their Realtime publication. Additional session keys are created on first
-use.
-
-Set these variables in local `.env.local` and in the Vercel project settings:
-
-| Variable | Purpose |
-| --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Browser Realtime access; database writes remain denied by RLS |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only API access; never expose or commit this value |
-| `CAROL_LEADER_PIN` | Secret of at least 8 characters used to enter leader mode |
-| `CAROL_LEADER_COOKIE_SECRET` | Random secret of at least 32 characters for signing the HttpOnly leader cookie |
-| `NEXT_PUBLIC_CAROL_SESSION_KEY` | Shared session key; defaults to `christmas-2026` |
-
-Use the same session key in all environments that should share a Carol session.
-Redeploy on Vercel after setting production variables. The service-role key and
-cookie-signing secret are server-only.
-
-Append `?admin=kidu` to `/carol` to reveal the leader sign-in control. This
-parameter only hides the control from the default page; it is public and does
-not grant leader access. The server still requires the configured leader PIN.
-
-Run `npm run test:carol` for recommendation tests and `npm run build` before
-deployment. To verify synchronization, open the Carol route in two independent
-browsers, authenticate one as leader, and select a song; the viewer should
-follow it and should not be able to change the shared song. While a song is
-live, viewers can send one love, smile, or laughing reaction per song; the
-leader can send reactions freely and prompt everyone to sing the song once more.
+```text
+app/                    Portfolio pages and Carol routes
+components/             Reusable UI, music, and Carol components
+hooks/                  Client-side Carol session synchronization
+lib/carol/              Carol session and reaction helpers
+public/assets/          Images and seasonal media
+supabase/migrations/    Database schema and RPC migrations
+```
