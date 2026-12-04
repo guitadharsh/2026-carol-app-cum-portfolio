@@ -201,6 +201,7 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
     );
   }
 
+  const songNumber = songs.findIndex((item) => item.slug === song.slug) + 1;
   const sharedSong = songs.find((item) => item.slug === session?.activeSongId);
   const isLocalView = preview || !session?.activeSongId;
   const showLiveSongNotice = Boolean(
@@ -336,10 +337,10 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
         <motion.article
           key={song.slug}
           layout="position"
-          initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
-          transition={{ duration: 0.35 }}
+          transition={{ duration: reduceMotion ? 0 : 0.5, ease: "easeOut" }}
           className={
             isLiveViewer
               ? "rounded-3xl border border-rose-500/30 bg-rose-500/[0.02] p-4 shadow-[0_0_0_4px_rgba(244,63,94,0.04)] sm:p-6"
@@ -386,6 +387,15 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
             lang="ml"
             className="mb-5 text-center font-malayalam text-2xl font-semibold leading-tight text-foreground sm:mb-8 sm:text-4xl"
           >
+            <span
+              aria-hidden="true"
+              className="mr-2 inline-flex size-6 translate-y-[-1px] items-center justify-center rounded-full border border-primary/20 bg-primary/5 align-middle font-mono text-[10px] font-semibold tabular-nums tracking-normal text-primary sm:size-7 sm:text-xs"
+            >
+              {String(songNumber).padStart(2, "0")}
+            </span>
+            <span className="sr-only">
+              Song {String(songNumber).padStart(2, "0")}:{" "}
+            </span>
             {song.title}
           </h1>
 

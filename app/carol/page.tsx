@@ -45,6 +45,7 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
   const [liveNavigationSongId, setLiveNavigationSongId] = useState<string | null>(
     null,
   );
+  const [openingSongId, setOpeningSongId] = useState<string | null>(null);
   const liveNavigationTargetRef = useRef<string | null>(null);
   const liveNavigationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
@@ -160,19 +161,37 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
     }
   }, [isAdminView, navigateToLiveSong, session]);
 
+  const isLeader = session?.isLeader;
   const openSong = useCallback(
     async (songId: string) => {
       setActionError(null);
-      if (isAdminView && session?.isLeader) {
-        await selectSong(songId);
-        router.push(`/carol/${songId}?admin=kidu`);
-        return;
-      }
+      const transitionStartedAt = Date.now();
+      setOpeningSongId(songId);
+      try {
+        if (isAdminView && isLeader) {
+          await selectSong(songId);
+        }
 
-      setBrowseLocally(true);
-      router.push(`/carol/${songId}?preview=1`);
+        const remainingTransitionMs =
+          CAROL_LIVE_TRANSITION_DELAY_MS - (Date.now() - transitionStartedAt);
+        if (remainingTransitionMs > 0) {
+          await new Promise<void>((resolve) =>
+            setTimeout(resolve, remainingTransitionMs),
+          );
+        }
+
+        if (isAdminView && isLeader) {
+          router.push(`/carol/${songId}?admin=kidu`);
+        } else {
+          setBrowseLocally(true);
+          router.push(`/carol/${songId}?preview=1`);
+        }
+      } catch (openError) {
+        setOpeningSongId(null);
+        throw openError;
+      }
     },
-    [isAdminView, router, selectSong, session?.isLeader],
+    [isAdminView, isLeader, router, selectSong],
   );
 
   const openSongWithFeedback = (songId: string) => {
@@ -188,11 +207,13 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
   const showSearchSuggestions = searchTerm.length > 0;
   const showFollowLive =
     !isAdminView && Boolean(session?.activeSongId) && following === false;
-  const filteredSongs = songs.filter(
-    (song) =>
+  const filteredSongs = songs
+    .map((song, index) => ({ song, number: index + 1 }))
+    .filter(
+      ({ song }) =>
       song.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       song.slug.toLowerCase().includes(normalizedQuery),
-  );
+    );
 
   return (
     <main className="mx-auto min-h-screen max-w-3xl px-4 pb-24">
@@ -306,19 +327,27 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
                 {filteredSongs.length > 0 ? (
                   <>
                     <ul className="space-y-0.5">
-                      {filteredSongs.map((song, index) => (
-                        <li key={song.slug}>
+                      {filteredSongs.map(({ song, number }, index) => (
+                        <li key={`${song.slug}-${number}`}>
                           <button
                             ref={index === 0 ? firstSearchResultRef : undefined}
                             type="button"
                             onClick={() => openSongWithFeedback(song.slug)}
                             className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
                           >
-                            <span
-                              lang="ml"
-                              className="truncate font-malayalam text-base font-medium text-foreground"
-                            >
-                              {song.title}
+                            <span className="flex min-w-0 items-center gap-3">
+                              <span
+                                aria-hidden="true"
+                                className="w-7 shrink-0 font-mono text-[11px] font-medium tabular-nums tracking-[0.12em] text-primary/65"
+                              >
+                                {String(number).padStart(2, "0")}
+                              </span>
+                              <span
+                                lang="ml"
+                                className="truncate font-malayalam text-base font-medium text-foreground"
+                              >
+                                {song.title}
+                              </span>
                             </span>
                             <ChevronRight
                               className="h-4 w-4 shrink-0 text-muted-foreground"
@@ -377,9 +406,9 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
         <section aria-label="Carol songs" className="mt-6">
           <div className="divide-y divide-border/60">
             <AnimatePresence mode="popLayout">
-              {filteredSongs.map((song) => (
+              {filteredSongs.map(({ song, number }) => (
                 <motion.button
-                  key={song.slug}
+                  key={`${song.slug}-${number}`}
                   type="button"
                   onClick={() => openSongWithFeedback(song.slug)}
                   initial={{ opacity: 0, y: 12 }}
@@ -389,8 +418,16 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
                   layout
                   className="group flex w-full items-center justify-between gap-4 py-3.5 text-left transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
                 >
-                  <span lang="ml" className="font-malayalam text-lg font-medium leading-relaxed text-foreground transition-colors group-hover:text-primary">
-                    {song.title}
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="w-8 shrink-0 font-mono text-xs font-medium tabular-nums tracking-[0.14em] text-primary/65"
+                    >
+                      {String(number).padStart(2, "0")}
+                    </span>
+                    <span lang="ml" className="font-malayalam text-lg font-medium leading-relaxed text-foreground transition-colors group-hover:text-primary">
+                      {song.title}
+                    </span>
                   </span>
                   <ChevronRight
                     className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
@@ -444,6 +481,13 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
         </div>
       </dialog>
       <AnimatePresence>
+        {openingSongId && (
+          <CarolLiveTransition
+            key={`opening-song-${openingSongId}`}
+            songId={openingSongId}
+            message={null}
+          />
+        )}
         {liveNavigationSongId && (
           <CarolLiveTransition
             key={liveNavigationSongId}

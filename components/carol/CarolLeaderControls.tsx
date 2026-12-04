@@ -257,7 +257,10 @@ export default function CarolLeaderControls({
             </motion.button>
           </motion.div>
         ) : adminView ? (
-          <form onSubmit={signIn} className="flex items-center gap-2">
+          <form
+            onSubmit={signIn}
+            className="flex items-center overflow-hidden rounded-full border border-input bg-background transition focus-within:ring-2 focus-within:ring-ring"
+          >
             <label className="sr-only" htmlFor="carol-leader-pin">
               Leader PIN
             </label>
@@ -268,13 +271,13 @@ export default function CarolLeaderControls({
               autoComplete="current-password"
               value={pin}
               onChange={(event) => setPin(event.target.value)}
-              placeholder="Leader PIN"
-              className="w-32 rounded-full border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+              placeholder="PIN"
+              className="w-32 min-w-0 bg-transparent px-3 py-2 text-sm outline-none sm:w-36"
             />
             <button
               type="submit"
               disabled={busy || !pin}
-              className="inline-flex items-center gap-2 rounded-full bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
+              className="inline-flex shrink-0 items-center gap-2 border-l border-border/70 bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
             >
               <KeyRound className="h-4 w-4" aria-hidden="true" />
               {busy ? "Checking…" : "Leader"}

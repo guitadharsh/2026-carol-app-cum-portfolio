@@ -6,8 +6,10 @@ import { songs } from "@/lib/songs";
 
 export default function CarolLiveTransition({
   songId,
+  message = "Let's sing",
 }: {
   songId: string;
+  message?: string | null;
 }) {
   const reduceMotion = useReducedMotion();
   const songTitle = songs.find((song) => song.slug === songId)?.title ?? songId;
@@ -32,7 +34,14 @@ export default function CarolLiveTransition({
           className="h-8 w-8 animate-spin text-primary motion-reduce:animate-none"
           aria-hidden="true"
         />
-        <p className="text-sm font-medium text-muted-foreground">Let&apos;s sing</p>
+        {message && (
+          <p
+            lang={message === "Let's sing" ? undefined : "ml"}
+            className="text-sm font-medium text-muted-foreground"
+          >
+            {message}
+          </p>
+        )}
         <p lang="ml" className="font-malayalam text-xl font-semibold text-foreground">
           {songTitle}
         </p>
