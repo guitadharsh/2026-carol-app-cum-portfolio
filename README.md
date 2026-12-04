@@ -50,14 +50,15 @@ The portfolio is live at [adharshd.in](https://adharshd.in).
 
 - Search Malayalam carol titles and read lyrics in the Chilanka typeface.
 - Broadcast song selections to followers using Supabase Realtime.
-- Use the leader-only **Force live** control to bring browsing viewers back to
-  the active song and keep them following until the broadcast ends.
+- Use the leader-only **Force live** control to bring browsing viewers to the
+  active song; viewers can still exit and browse independently.
+- Stop the live stream from the song page without ending leader access.
 - End leader mode to clear the shared song and return followers to the songbook.
 - Follow live in a focused, mobile-friendly lyrics view, or exit to browse
-  independently when Force live is not active.
+  independently at any time.
 - Open song suggestions in a compact dialog so the song list stays in view.
-- Send up to five ❤️ Love, 😊 Smile, or 😂 Laugh reactions per song; reactions
-  animate across the center of the screen.
+- Send up to five ❤️ Love, 😊 Smile, 😂 Laugh, 😠 Angry, or 😢 Cry reactions per
+  song; larger reactions drift in a smooth wave through the center of the screen.
 - Leader-only 🔁 repeat prompts, with live song suggestions based on recent
   selections.
 
@@ -105,13 +106,15 @@ Supabase SQL Editor. Use a new query for each migration:
 2. `20261204000000_add_carol_live_reactions.sql`
 3. `20261204013000_add_carol_force_follow.sql`
 4. `20261204020000_allow_five_carol_reactions.sql`
+5. `20261204030000_add_carol_emotion_reactions.sql`
 
 The first migration creates the shared Carol session and leader-login
 rate-limiting. The second adds per-song reaction limits and the live reaction
 stream. The third adds the leader-only Force live action. If earlier migrations
 are already applied, run only the remaining migration files in order. The
 fourth allows each viewer up to five reactions per song. A successful migration
-may report “Success. No rows returned.”
+may report “Success. No rows returned.” The fifth adds the Angry and Cry
+reactions to the live reaction service.
 
 ### 4. Start the development server
 

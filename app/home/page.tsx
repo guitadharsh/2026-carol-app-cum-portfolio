@@ -2,11 +2,13 @@
 
 import Image from "next/image";
 import { motion } from "framer-motion";
+import { ArrowUpRight, Music } from "lucide-react";
+import Link from "next/link";
 import ResumeButton from "@/components/resume-button/ResumeButton";
 
 export default function Home() {
   return (
-    <main className="relative min-h-screen flex flex-col justify-center items-center text-foreground overflow-hidden">
+    <div className="relative min-h-screen flex flex-col justify-center items-center text-foreground overflow-hidden">
       {/* 🖼 HERO SECTION */}
       <section
         className="
@@ -85,12 +87,20 @@ export default function Home() {
           </p>
 
           {/* Button (raised slightly) */}
-          <div className="flex justify-center md:justify-end">
+          <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center md:justify-start">
             <ResumeButton />
+            <Link
+              href="/carol"
+              className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-background/70 px-5 py-3 text-sm font-medium text-primary shadow-sm transition hover:border-primary/45 hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <Music className="h-4 w-4" aria-hidden="true" />
+              Carol Songbook
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
           </div>
 
         </motion.div>
       </section>
-    </main>
+    </div>
   );
 }

@@ -1,13 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { use, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
+import CarolLiveTransition from "@/components/carol/CarolLiveTransition";
 import CarolLiveReactions from "@/components/carol/CarolLiveReactions";
 import CarolLeaderControls from "@/components/carol/CarolLeaderControls";
 import { useCarolSession } from "@/hooks/useCarolSession";
-import { CAROL_SESSION_KEY } from "@/lib/carol/constants";
+import {
+  CAROL_LIVE_TRANSITION_DELAY_MS,
+  CAROL_SESSION_KEY,
+} from "@/lib/carol/constants";
 import { consumeCarolForceFollow } from "@/lib/carol/follow-mode";
 import { songs } from "@/lib/songs";
 
@@ -19,40 +23,115 @@ type SongPageProps = {
   }>;
 };
 
+function decodeRouteSlug(routeSlug: string): string {
+  try {
+    return decodeURIComponent(routeSlug);
+  } catch (error) {
+    if (error instanceof URIError) return routeSlug;
+    throw error;
+  }
+}
+
 export default function SongPage({ params, searchParams }: SongPageProps) {
+  const routeParams = use(params);
+  const query = use(searchParams);
+  const slug = decodeRouteSlug(routeParams.slug);
+  const preview = query.preview === "1";
+  const adminView = query.admin === "kidu";
   const router = useRouter();
   const {
     session,
-    forceFollowEnabled,
     connection,
+    loading: sessionLoading,
     error,
     refresh,
     selectSong,
     stopBroadcast,
     forceFollow,
   } = useCarolSession();
-  const [slug, setSlug] = useState<string | null>(null);
-  const [preview, setPreview] = useState(false);
-  const [adminView, setAdminView] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [liveNavigationSongId, setLiveNavigationSongId] = useState<string | null>(
+    null,
+  );
   const reduceMotion = useReducedMotion();
   const wasLiveRef = useRef(false);
+  const keepPageAfterStopRef = useRef(false);
+  const sessionRef = useRef(session);
+  const liveNavigationTargetRef = useRef<string | null>(null);
+  const liveNavigationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
+  const liveNavigationDisplayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
 
   useEffect(() => {
-    let active = true;
-    Promise.all([params, searchParams]).then(([routeParams, query]) => {
-      if (!active) return;
-      setSlug(routeParams.slug);
-      setPreview(query.preview === "1");
-      setAdminView(query.admin === "kidu");
-    });
+    sessionRef.current = session;
+  }, [session]);
 
-    return () => {
-      active = false;
-    };
-  }, [params, searchParams]);
+  const navigateToLiveSong = useCallback(
+    (songId: string) => {
+      if (liveNavigationTargetRef.current === songId) return;
+      if (liveNavigationTimerRef.current) {
+        clearTimeout(liveNavigationTimerRef.current);
+      }
+      if (liveNavigationDisplayTimerRef.current) {
+        clearTimeout(liveNavigationDisplayTimerRef.current);
+      }
+
+      liveNavigationTargetRef.current = songId;
+      liveNavigationDisplayTimerRef.current = setTimeout(() => {
+        setLiveNavigationSongId(songId);
+        liveNavigationDisplayTimerRef.current = null;
+      }, 0);
+      liveNavigationTimerRef.current = setTimeout(() => {
+        liveNavigationTimerRef.current = null;
+        if (sessionRef.current?.activeSongId !== songId) {
+          liveNavigationTargetRef.current = null;
+          setLiveNavigationSongId(null);
+          return;
+        }
+        router.replace(
+          `/carol/${songId}${adminView ? "?admin=kidu" : ""}`,
+        );
+      }, CAROL_LIVE_TRANSITION_DELAY_MS);
+    },
+    [adminView, router],
+  );
+
+  useEffect(
+    () => () => {
+      if (liveNavigationTimerRef.current) {
+        clearTimeout(liveNavigationTimerRef.current);
+      }
+      if (liveNavigationDisplayTimerRef.current) {
+        clearTimeout(liveNavigationDisplayTimerRef.current);
+      }
+    },
+    [],
+  );
+
+  const stopBroadcastAndStay = async () => {
+    keepPageAfterStopRef.current = true;
+    try {
+      await stopBroadcast();
+    } catch (stopError) {
+      keepPageAfterStopRef.current = false;
+      throw stopError;
+    }
+  };
 
   const song = songs.find((item) => item.slug === slug);
+
+  useEffect(() => {
+    if (!liveNavigationSongId || slug !== liveNavigationSongId) return;
+
+    const timer = setTimeout(() => {
+      liveNavigationTargetRef.current = null;
+      setLiveNavigationSongId(null);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [liveNavigationSongId, slug]);
 
   useEffect(() => {
     if (
@@ -64,22 +143,26 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
     }
 
     if (preview || session.activeSongId !== slug) {
-      router.replace(
-        `/carol/${session.activeSongId}${adminView ? "?admin=kidu" : ""}`,
-      );
+      navigateToLiveSong(session.activeSongId);
     }
-  }, [adminView, preview, router, session, slug]);
+  }, [adminView, navigateToLiveSong, preview, session, slug]);
 
   useEffect(() => {
     if (preview || !slug || !session) return;
 
     if (session.activeSongId === slug) {
       wasLiveRef.current = true;
+      keepPageAfterStopRef.current = false;
       return;
     }
 
     if (!session.activeSongId) {
       if (wasLiveRef.current) {
+        if (keepPageAfterStopRef.current) {
+          keepPageAfterStopRef.current = false;
+          wasLiveRef.current = false;
+          return;
+        }
         if (adminView && session.isLeader) return;
         router.replace(
           adminView ? "/carol?admin=kidu" : "/carol?browse=1",
@@ -89,11 +172,9 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
     }
 
     if (session.activeSongId !== slug) {
-      router.replace(
-        `/carol/${session.activeSongId}${adminView ? "?admin=kidu" : ""}`,
-      );
+      navigateToLiveSong(session.activeSongId);
     }
-  }, [adminView, preview, router, session, slug]);
+  }, [adminView, navigateToLiveSong, preview, router, session, slug]);
 
   const openAsLeader = async (songId: string) => {
     setActionError(null);
@@ -108,10 +189,6 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
       );
     }
   };
-
-  if (!slug) {
-    return <p className="p-6 text-center text-muted-foreground">Loading song…</p>;
-  }
 
   if (!song) {
     return (
@@ -138,6 +215,19 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
     !preview &&
     session?.activeSongId === song.slug &&
     (!adminView || session.isLeader);
+  const waitingForLiveSong =
+    !adminView &&
+    !preview &&
+    (sessionLoading ||
+      Boolean(session?.activeSongId && session.activeSongId !== song.slug));
+
+  if (waitingForLiveSong) {
+    return (
+      <CarolLiveTransition
+        songId={session?.activeSongId ?? song.slug}
+      />
+    );
+  }
 
   const exitLiveSession = () => {
     try {
@@ -159,33 +249,54 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
           : "mx-auto min-h-screen max-w-3xl px-4 py-8 pb-24"
       }
     >
-      <div
-        className={
-          isLiveViewer ? "hidden" : "mb-5 flex items-center justify-between gap-3"
-        }
-      >
-        <Link
-          href={adminView ? "/carol?admin=kidu" : "/carol"}
-          className="rounded-full border border-border bg-card px-4 py-2 text-sm text-foreground transition hover:bg-secondary"
-        >
-          Songbook
-        </Link>
-      </div>
-
-      {adminView && (
-        <div className="mb-6">
-          <CarolLeaderControls
-            adminView={adminView}
-            following={!preview && Boolean(session?.activeSongId)}
-            session={session}
-            connection={connection}
-            error={error}
-            onRefresh={refresh}
-            onStopBroadcast={stopBroadcast}
-            onForceFollow={forceFollow}
-          />
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {!isLiveViewer && (
+          <motion.div
+            key="songbook-nav"
+            initial={reduceMotion ? false : { opacity: 0, y: -6, height: 0 }}
+            animate={{ opacity: 1, y: 0, height: "auto" }}
+            exit={reduceMotion ? undefined : { opacity: 0, y: -6, height: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.24, ease: "easeOut" }}
+            className="sticky top-0 z-30 -mx-4 border-b border-border/20 bg-background/65 px-4 py-2 backdrop-blur-[2px]"
+          >
+            <div
+              className={
+                adminView
+                  ? "flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card/65 sm:flex-row"
+                  : "flex items-center justify-between gap-3"
+              }
+            >
+              <Link
+                href={adminView ? "/carol?admin=kidu" : "/carol"}
+                className={
+                  adminView
+                    ? "inline-flex w-full shrink-0 items-center justify-start border-b border-border/60 px-4 py-2.5 text-sm text-foreground transition hover:bg-secondary sm:w-auto sm:border-b-0 sm:border-r"
+                    : "rounded-full border border-border bg-card px-4 py-2 text-sm text-foreground transition hover:bg-secondary"
+                }
+              >
+                Songbook
+              </Link>
+              {adminView && (
+                <div className="min-w-0 flex-1">
+                  <CarolLeaderControls
+                    adminView={adminView}
+                    following={!preview && Boolean(session?.activeSongId)}
+                    session={session}
+                    connection={connection}
+                    error={error}
+                    onRefresh={refresh}
+                    onStopBroadcast={stopBroadcast}
+                    onStopLive={stopBroadcastAndStay}
+                    onForceFollow={forceFollow}
+                    showActiveSong={false}
+                    integrated
+                  />
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence initial={false}>
         {showLiveSongNotice && sharedSong && (
@@ -235,35 +346,42 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
               : ""
           }
         >
-          {isLiveViewer && (
-            <div
-              role="status"
-              aria-live="polite"
-              className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-rose-500/15 pb-3 sm:mb-6 sm:pb-4"
-            >
-              <div className="flex items-center gap-2.5">
-                <span className="motion-reduce:animate-none animate-pulse rounded-full bg-rose-600 px-2.5 py-1 text-[10px] font-bold tracking-[0.16em] text-white">
-                  LIVE
-                </span>
-                <span className="text-sm font-medium text-foreground">
-                  Following Sachu’s song selection
-                </span>
-              </div>
-              {forceFollowEnabled ? (
-                <span className="text-xs font-medium text-primary">
-                  Follow mode active
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={exitLiveSession}
-                  className="text-xs font-medium text-muted-foreground underline-offset-4 transition hover:text-foreground hover:underline"
+          <AnimatePresence initial={false}>
+            {isLiveViewer && (
+              <motion.div
+                key="live-status"
+                initial={reduceMotion ? false : { opacity: 0, y: -6, height: 0 }}
+                animate={{ opacity: 1, y: 0, height: "auto" }}
+                exit={reduceMotion ? undefined : { opacity: 0, y: -6, height: 0 }}
+                transition={{ duration: reduceMotion ? 0 : 0.24, ease: "easeOut" }}
+                className="overflow-hidden"
+              >
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-rose-500/15 pb-3 sm:mb-6 sm:pb-4"
                 >
-                  Exit live
-                </button>
-              )}
-            </div>
-          )}
+                  <div className="flex items-center gap-2.5">
+                    <span className="motion-reduce:animate-none animate-pulse rounded-full bg-rose-600 px-2.5 py-1 text-[10px] font-bold tracking-[0.16em] text-white">
+                      LIVE
+                    </span>
+                    <div className="text-sm font-medium text-foreground">
+                      <p lang="ml" className="font-malayalam">
+                        ഒന്നും നോക്കേണ്ട,  കൂടെ പാടി കേറിക്കോ!!!
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={exitLiveSession}
+                    className="text-xs font-medium text-muted-foreground underline-offset-4 transition hover:text-foreground hover:underline"
+                  >
+                    Exit live
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
           <h1
             lang="ml"
             className="mb-5 text-center font-malayalam text-2xl font-semibold leading-tight text-foreground sm:mb-8 sm:text-4xl"
@@ -314,6 +432,14 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
           isLeader={Boolean(session?.isLeader)}
         />
       )}
+      <AnimatePresence>
+        {liveNavigationSongId && (
+          <CarolLiveTransition
+            key={liveNavigationSongId}
+            songId={liveNavigationSongId}
+          />
+        )}
+      </AnimatePresence>
     </main>
   );
 }

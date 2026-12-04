@@ -35,7 +35,11 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${garamond.variable} ${geist.variable} ${malayalam.variable}`}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${garamond.variable} ${geist.variable} ${malayalam.variable}`}
+    >
 
       {/* ✅ Google Analytics Scripts */}
       <Script
@@ -51,7 +55,7 @@ export default async function RootLayout({
         `}
       </Script>
 
-      <body className="relative min-h-screen overflow-x-hidden">
+      <body className="relative min-h-screen overflow-x-clip">
         {children}
         <RestrictedWrapper restrictedKeys={['carol']}>
           <MusicBox />

@@ -146,7 +146,7 @@ html {
 /* Prevent horizontal overflow globally */
 html,
 body {
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .carol-live-page {

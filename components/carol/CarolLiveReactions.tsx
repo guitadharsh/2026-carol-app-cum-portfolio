@@ -20,12 +20,15 @@ const reactionEmojis: Record<CarolReactionType, string> = {
   love: "❤️",
   smile: "😊",
   laugh: "😂",
+  angry: "😠",
+  cry: "😢",
   repeat: "🔁",
 };
 
 interface FloatingReaction {
   event: CarolReactionEvent;
   horizontalPosition: number;
+  waveDirection: number;
 }
 
 interface ReactionResponse {
@@ -101,7 +104,8 @@ export default function CarolLiveReactions({
         ...current.slice(-5),
         {
           event,
-          horizontalPosition: 35 + Math.random() * 30,
+          horizontalPosition: 43 + Math.random() * 14,
+          waveDirection: Math.random() < 0.5 ? -1 : 1,
         },
       ]);
 
@@ -221,22 +225,47 @@ export default function CarolLiveReactions({
     <>
       <div className="pointer-events-none fixed inset-0 z-[60] overflow-hidden">
         <AnimatePresence>
-          {floatingReactions.map(({ event, horizontalPosition }) => {
-            return (
+          {floatingReactions.map(
+            ({ event, horizontalPosition, waveDirection }) => (
               <motion.div
                 key={event.id}
                 aria-hidden="true"
                 initial={{ x: 0, y: 0, opacity: 0, scale: 0.7 }}
                 animate={{
-                  y: reduceMotion ? -10 : "-28vh",
-                  opacity: [0, 0.7, 0.7, 0],
-                  scale: reduceMotion ? 1 : 1.15,
+                  x: reduceMotion
+                    ? 0
+                    : [
+                        0,
+                        `${waveDirection * 4}vw`,
+                        `${waveDirection * -5}vw`,
+                        `${waveDirection * 4}vw`,
+                        0,
+                      ],
+                  y: reduceMotion
+                    ? -10
+                    : ["0vh", "-12vh", "-30vh", "-48vh", "-60vh"],
+                  opacity: [0, 0.9, 1, 0.95, 0],
+                  scale: reduceMotion ? 1 : [0.8, 1.35, 1.5, 1.25, 0.85],
+                  rotate: reduceMotion
+                    ? 0
+                    : [
+                        0,
+                        7 * waveDirection,
+                        -7 * waveDirection,
+                        4 * waveDirection,
+                        0,
+                      ],
                 }}
                 exit={{ opacity: 0 }}
-                transition={{
-                  duration: reduceMotion ? 0.8 : 1.8,
-                  ease: "easeOut",
-                }}
+                transition={
+                  reduceMotion
+                    ? { duration: 0.8 }
+                    : {
+                        duration: 3.2,
+                        ease: "easeInOut",
+                        times: [0, 0.16, 0.42, 0.72, 1],
+                      }
+                }
                 onAnimationComplete={() => {
                   setFloatingReactions((current) =>
                     current.filter((item) => item.event.id !== event.id),
@@ -246,19 +275,19 @@ export default function CarolLiveReactions({
                   left: `${horizontalPosition}%`,
                   bottom: "calc(env(safe-area-inset-bottom) + 4rem)",
                 }}
-                className="absolute -translate-x-1/2 text-2xl drop-shadow-sm"
+                className="absolute -translate-x-1/2 text-3xl drop-shadow-md sm:text-4xl"
               >
                 {event.reaction === "repeat" ? (
-                  <span className="flex items-center gap-2 whitespace-nowrap rounded-full border border-border/30 bg-background/60 px-3 py-1.5 text-sm font-semibold text-foreground shadow-md backdrop-blur-sm">
-                    <span className="text-xl">{reactionEmojis.repeat}</span>
-                    <span>Repeat line</span>
+                  <span className="flex items-center gap-2 whitespace-nowrap rounded-full border border-border/30 bg-background/60 px-3 py-2 text-sm font-semibold text-foreground shadow-md backdrop-blur-sm sm:text-base">
+                    <span className="text-2xl sm:text-3xl">{reactionEmojis.repeat}</span>
+                    <span>Repeat</span>
                   </span>
                 ) : (
                   reactionEmojis[event.reaction]
                 )}
               </motion.div>
-            );
-          })}
+            ),
+          )}
         </AnimatePresence>
       </div>
 
@@ -313,6 +342,34 @@ export default function CarolLiveReactions({
             className={buttonClass}
           >
             😂
+          </button>
+          <button
+            type="button"
+            aria-label={
+              !isLeader && reachedReactionLimit
+                ? "You have reached the five-reaction limit for this song"
+                : "Send an angry reaction"
+            }
+            title={!isLeader && reachedReactionLimit ? "Limit reached (5/5)" : "Angry"}
+            disabled={!isLeader && viewerDisabled}
+            onClick={() => void sendReaction("angry")}
+            className={buttonClass}
+          >
+            😠
+          </button>
+          <button
+            type="button"
+            aria-label={
+              !isLeader && reachedReactionLimit
+                ? "You have reached the five-reaction limit for this song"
+                : "Send a crying reaction"
+            }
+            title={!isLeader && reachedReactionLimit ? "Limit reached (5/5)" : "Cry"}
+            disabled={!isLeader && viewerDisabled}
+            onClick={() => void sendReaction("cry")}
+            className={buttonClass}
+          >
+            😢
           </button>
           {isLeader && (
             <button

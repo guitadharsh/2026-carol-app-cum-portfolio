@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowUpRight, LoaderCircle, Music2, RefreshCw, Sparkles } from "lucide-react";
 import { songs } from "@/lib/songs";
 import {
   CAROL_SESSION_KEY,
@@ -13,10 +12,12 @@ import { suggestCarolSong } from "@/lib/carol/song-recommendation.mjs";
 interface CarolSongSuggesterProps {
   activeSongId: string | null;
   isLeader: boolean;
+  isOpen: boolean;
   onOpenSong: (songId: string) => Promise<void>;
 }
 
 const storageKey = `carol-suggestion-history:${CAROL_SESSION_KEY}`;
+const spinDurationMs = 2200;
 
 function readHistory(): string[] {
   try {
@@ -46,16 +47,19 @@ function readHistory(): string[] {
 export default function CarolSongSuggester({
   activeSongId,
   isLeader,
+  isOpen,
   onOpenSong,
 }: CarolSongSuggesterProps) {
   const [recentSongIds, setRecentSongIds] = useState<string[]>([]);
   const [suggestionId, setSuggestionId] = useState<string | null>(null);
+  const [rollingSongId, setRollingSongId] = useState(songs[0]?.slug ?? "");
   const [thinking, setThinking] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [storageWarning, setStorageWarning] = useState(false);
   const [opening, setOpening] = useState(false);
   const activeSongRef = useRef(activeSongId);
   const thinkingRef = useRef(false);
+  const suggestRef = useRef<() => void>(() => {});
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reduceMotion = useReducedMotion();
 
@@ -71,28 +75,30 @@ export default function CarolSongSuggester({
     };
   }, []);
 
-  const suggest = () => {
+  const suggest = useCallback(() => {
     if (thinkingRef.current) return;
     thinkingRef.current = true;
     setThinking(true);
     setMessage(null);
+    setSuggestionId(null);
 
-    timerRef.current = setTimeout(() => {
-      const suggestion = suggestCarolSong(
-        songs,
-        activeSongRef.current,
-        recentSongIds,
-      );
+    const suggestion = suggestCarolSong(
+      songs,
+      activeSongRef.current,
+      recentSongIds,
+    );
 
-      if (!suggestion) {
-        setSuggestionId(null);
-        setMessage("There are no other songs to suggest right now.");
-        thinkingRef.current = false;
-        setThinking(false);
-        return;
-      }
+    if (!suggestion) {
+      setMessage("There are no other songs to suggest right now.");
+      thinkingRef.current = false;
+      setThinking(false);
+      return;
+    }
 
+    const finishSpin = () => {
+      setRollingSongId(suggestion.slug);
       setSuggestionId(suggestion.slug);
+      timerRef.current = null;
       const nextHistory = [
         suggestion.slug,
         ...recentSongIds.filter((songId) => songId !== suggestion.slug),
@@ -109,8 +115,58 @@ export default function CarolSongSuggester({
 
       thinkingRef.current = false;
       setThinking(false);
-    }, reduceMotion ? 0 : 350);
-  };
+    };
+
+    if (reduceMotion) {
+      finishSpin();
+      return;
+    }
+
+    const rollableSongs = songs.filter(
+      (song) => song.slug !== activeSongRef.current,
+    );
+    let lastRollingSongId: string | null = null;
+    const startedAt = Date.now();
+    const roll = () => {
+      const elapsed = Date.now() - startedAt;
+      if (elapsed >= spinDurationMs) {
+        finishSpin();
+        return;
+      }
+
+      const choices = rollableSongs.filter(
+        (song) => song.slug !== lastRollingSongId,
+      );
+      const nextSong =
+        choices[Math.floor(Math.random() * choices.length)] ?? suggestion;
+      lastRollingSongId = nextSong.slug;
+      setRollingSongId(nextSong.slug);
+
+      const progress = elapsed / spinDurationMs;
+      const delay = 70 + Math.round(300 * progress * progress);
+      timerRef.current = setTimeout(
+        roll,
+        Math.min(delay, spinDurationMs - elapsed),
+      );
+    };
+
+    roll();
+  }, [recentSongIds, reduceMotion]);
+
+  useEffect(() => {
+    suggestRef.current = suggest;
+  }, [suggest]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    suggestRef.current();
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = null;
+      thinkingRef.current = false;
+    };
+  }, [isOpen]);
 
   const openSong = async () => {
     if (!suggestionId || opening) return;
@@ -128,110 +184,114 @@ export default function CarolSongSuggester({
   };
 
   const suggestion = songs.find((song) => song.slug === suggestionId);
+  const displayedSong = songs.find((song) =>
+    thinking ? song.slug === rollingSongId : song.slug === suggestionId,
+  );
 
   return (
-    <section className="overflow-hidden rounded-[1.75rem] border border-primary/15 bg-gradient-to-br from-primary/10 via-card to-accent/10 p-5 shadow-sm sm:p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
-            Song picker
-          </p>
-          <h2 className="mt-2 font-serif text-2xl font-medium text-foreground">
-            What shall we sing next?
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            A fresh pick from the Carol songbook.
-          </p>
-        </div>
-        <div className="hidden rounded-2xl bg-primary/10 p-3 text-primary sm:block">
-          <Music2 className="h-6 w-6" aria-hidden="true" />
-        </div>
-      </div>
-
-      <AnimatePresence mode="wait">
-        {thinking ? (
-          <motion.div
-            key="thinking"
-            initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
-            className="mt-5 flex min-h-20 items-center gap-3 rounded-2xl border border-border bg-card/80 px-4 text-sm text-muted-foreground"
-            role="status"
-          >
-            <LoaderCircle className="h-5 w-5 animate-spin text-primary" aria-hidden="true" />
-            Finding a song for you…
-          </motion.div>
-        ) : suggestion ? (
-          <motion.div
-            key={suggestion.slug}
-            initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
-            transition={{ duration: 0.3 }}
-            className="mt-5 rounded-2xl border border-border bg-card/90 p-4 sm:p-5"
-          >
-            <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
-              Suggested song
-            </p>
-            <h3 lang="ml" className="mt-2 font-malayalam text-xl font-medium text-foreground">
-              {suggestion.title}
-            </h3>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={openSong}
-                disabled={opening}
-                className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
-              >
-                {opening
-                  ? "Opening…"
-                  : isLeader
-                    ? "Broadcast & open"
-                    : "Open song"}
-                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={suggest}
-                className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm text-foreground transition hover:bg-secondary"
-              >
-                <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                Suggest another
-              </button>
-            </div>
-          </motion.div>
-        ) : (
-          <motion.div
-            key="empty"
-            initial={reduceMotion ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="mt-5 flex min-h-20 items-center rounded-2xl border border-border bg-card/70 px-4 text-sm text-muted-foreground"
-          >
-            {message ?? "Ready when you are."}
-          </motion.div>
+    <section
+      onClick={(event) => {
+        if (!suggestion || thinking || opening) return;
+        if (event.target instanceof Element && event.target.closest("button")) {
+          return;
+        }
+        suggest();
+      }}
+      className={`flex min-h-full flex-col items-center justify-center gap-3 py-1 ${
+        suggestion && !opening ? "cursor-pointer" : ""
+      }`}
+    >
+      <div className="relative grid size-44 shrink-0 place-items-center rounded-full border border-primary/20 bg-gradient-to-br from-primary/10 via-background to-secondary/70 shadow-inner">
+        {suggestion && (
+          <button
+            type="button"
+            onClick={suggest}
+            disabled={thinking || opening}
+            aria-label="Spin the wheel again"
+            className="absolute inset-0 z-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary disabled:cursor-wait"
+          />
         )}
-      </AnimatePresence>
-
-      {(!suggestion || thinking) && (
+        <motion.div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-1 z-10 rounded-full border-2 border-transparent border-r-primary/35 border-t-primary/80"
+          animate={{ rotate: thinking && !reduceMotion ? 360 : 0 }}
+          transition={
+            thinking && !reduceMotion
+              ? { duration: 1.1, ease: "linear", repeat: Infinity }
+              : { duration: reduceMotion ? 0 : 0.4, ease: "easeOut" }
+          }
+        />
+        <div className="pointer-events-none absolute inset-3 z-10 rounded-full border border-dashed border-primary/20" />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1 z-20 size-2.5 -translate-x-1/2 rounded-full bg-primary shadow-[0_0_12px] shadow-primary/50"
+        />
         <button
           type="button"
-          onClick={suggest}
-          disabled={thinking}
-          className="mt-4 inline-flex items-center gap-2 rounded-full border border-primary/25 bg-card/80 px-4 py-2 text-sm font-medium text-primary transition hover:bg-primary hover:text-primary-foreground disabled:cursor-wait disabled:opacity-70"
+          onClick={suggestion ? openSong : suggest}
+          disabled={thinking || opening}
+          aria-label={
+            thinking
+              ? "Choosing a song"
+              : suggestion
+                ? `Open ${suggestion.title}`
+                : "Tap to choose a song"
+          }
+          className="relative z-30 grid size-32 place-items-center rounded-full border border-border/70 bg-background/90 px-3 text-center shadow-lg backdrop-blur-sm transition hover:border-primary/50 hover:bg-primary/[0.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-wait disabled:hover:border-border/70"
         >
-          <Sparkles className="h-4 w-4" aria-hidden="true" />
-          {thinking ? "Thinking…" : "Suggest a song"}
+          <div className="flex flex-col items-center gap-1">
+            {!suggestion && (
+              <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-primary">
+                {thinking ? "" : "പാട്ട് നറുക്കെടുപ്പ്"}
+              </p>
+            )}
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.p
+                key={displayedSong?.slug ?? "ready"}
+                initial={reduceMotion ? false : { opacity: 0, y: 7 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduceMotion ? undefined : { opacity: 0, y: -7 }}
+                transition={{ duration: reduceMotion ? 0 : 0.12 }}
+                lang="ml"
+                className="line-clamp-3 font-malayalam text-sm font-semibold leading-snug text-foreground"
+              >
+                {displayedSong?.title ?? "പാട്ട് തിരഞ്ഞെടുക്കാൻ തയ്യാറാണോ?"}
+              </motion.p>
+            </AnimatePresence>
+          </div>
         </button>
+      </div>
+
+      {suggestion ? (
+        <p className="text-center text-xs text-muted-foreground">
+          {opening
+            ? "Opening song…"
+            : isLeader
+              ? "Tap the title to broadcast · tap outside the circle to spin again"
+              : "Tap the title to open · tap outside the circle to spin again"}
+        </p>
+      ) : (
+        <p
+          role={thinking ? "status" : undefined}
+          aria-live={thinking ? "polite" : undefined}
+          className="text-center text-xs text-muted-foreground"
+        >
+          {thinking ? "Choosing a song…" : "Tap the centre of the circle to pick a song"}
+        </p>
       )}
 
       {storageWarning && (
-        <p className="mt-3 text-xs text-muted-foreground">
+        <p className="text-center text-xs text-muted-foreground">
           Suggestions work for this visit, but recent picks could not be saved in this browser.
         </p>
       )}
       {message && suggestion && (
-        <p role="status" className="mt-3 text-sm text-destructive">
+        <p role="status" className="text-center text-sm text-destructive">
+          {message}
+        </p>
+      )}
+      {message && !suggestion && (
+        <p role="status" className="text-center text-sm text-muted-foreground">
           {message}
         </p>
       )}

@@ -1,4 +1,11 @@
-export const CAROL_REACTION_TYPES = ["love", "smile", "laugh", "repeat"] as const;
+export const CAROL_REACTION_TYPES = [
+  "love",
+  "smile",
+  "laugh",
+  "angry",
+  "cry",
+  "repeat",
+] as const;
 
 export type CarolReactionType = (typeof CAROL_REACTION_TYPES)[number];
 

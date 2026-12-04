@@ -3,11 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { CAROL_SESSION_KEY } from "@/lib/carol/constants";
-import {
-  clearCarolForceFollowMode,
-  enableCarolForceFollowMode,
-  isCarolForceFollowEnabled,
-} from "@/lib/carol/follow-mode";
 import { getCarolSupabaseClient } from "@/lib/carol/supabase-browser";
 import {
   isCarolSessionRow,
@@ -32,7 +27,6 @@ export function useCarolSession() {
     useState<CarolConnectionState>("connecting");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [forceFollowEnabled, setForceFollowEnabled] = useState(false);
   const sessionRef = useRef<CarolSession | null>(null);
 
   const applySession = useCallback((nextSession: CarolSession) => {
@@ -46,15 +40,6 @@ export function useCarolSession() {
       current.activeSongId !== nextSession.activeSongId
     ) {
       return;
-    }
-
-    if (!nextSession.activeSongId) {
-      setForceFollowEnabled(false);
-    } else if (nextSession.updatedBy === "leader_force_follow") {
-      enableCarolForceFollowMode();
-      setForceFollowEnabled(true);
-    } else if (isCarolForceFollowEnabled()) {
-      setForceFollowEnabled(true);
     }
 
     if (current && nextSession.version === current.version) {
@@ -147,12 +132,6 @@ export function useCarolSession() {
   }, [applySession, refresh]);
 
   useEffect(() => {
-    if (session && !session.activeSongId) {
-      clearCarolForceFollowMode();
-    }
-  }, [session]);
-
-  useEffect(() => {
     const supabase = getCarolSupabaseClient();
     let channel: RealtimeChannel | null = null;
     let disposed = false;
@@ -220,7 +199,6 @@ export function useCarolSession() {
     connection,
     loading,
     error,
-    forceFollowEnabled,
     refresh,
     selectSong,
     stopBroadcast,
