@@ -3,12 +3,18 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, LoaderCircle, X } from "lucide-react";
 import { useCarolSongbook } from "@/components/carol/CarolSongbookProvider";
+import { diffLines } from "@/lib/carol/song-diff.mjs";
 import { isCarolSong, type CarolSong } from "@/lib/carol/songbook-types";
 
 interface SongEditSuggestion {
   id: string;
   song: CarolSong;
   createdAt: string;
+  isNew: boolean;
+}
+
+interface CarolSongSuggestionReviewProps {
+  onPendingCountChange?: (count: number) => void;
 }
 
 function isSuggestionList(value: unknown): value is SongEditSuggestion[] {
@@ -22,13 +28,16 @@ function isSuggestionList(value: unknown): value is SongEditSuggestion[] {
       return (
         typeof suggestion.id === "string" &&
         typeof suggestion.createdAt === "string" &&
+        typeof suggestion.isNew === "boolean" &&
         isCarolSong(suggestion.song)
       );
     })
   );
 }
 
-export default function CarolSongSuggestionReview() {
+export default function CarolSongSuggestionReview({
+  onPendingCountChange,
+}: CarolSongSuggestionReviewProps) {
   const { songs, refresh: refreshSongbook } = useCarolSongbook();
   const [suggestions, setSuggestions] = useState<SongEditSuggestion[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,6 +49,7 @@ export default function CarolSongSuggestionReview() {
     setLoading(true);
     setError(null);
     try {
+      await refreshSongbook();
       const response = await fetch("/api/carol/song-suggestions", {
         cache: "no-store",
       });
@@ -51,6 +61,7 @@ export default function CarolSongSuggestionReview() {
         throw new Error(payload.error ?? "Unable to load song suggestions.");
       }
       setSuggestions(payload.suggestions);
+      onPendingCountChange?.(payload.suggestions.length);
     } catch (loadError) {
       setError(
         loadError instanceof Error
@@ -60,7 +71,7 @@ export default function CarolSongSuggestionReview() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [onPendingCountChange, refreshSongbook]);
 
   useEffect(() => {
     void loadSuggestions();
@@ -80,9 +91,9 @@ export default function CarolSongSuggestionReview() {
       if (!response.ok) {
         throw new Error(payload.error ?? "Unable to review this suggestion.");
       }
-      setSuggestions((current) =>
-        current.filter((suggestion) => suggestion.id !== id),
-      );
+      const remaining = suggestions.filter((suggestion) => suggestion.id !== id);
+      setSuggestions(remaining);
+      onPendingCountChange?.(remaining.length);
       if (action === "approve") {
         try {
           await refreshSongbook();
@@ -137,9 +148,15 @@ export default function CarolSongSuggestionReview() {
       ) : (
         suggestions.map((suggestion) => {
           const currentSong = songs.find(
-            (song) => song.slug === suggestion.song.slug,
+            (song) =>
+              !suggestion.isNew && song.slug === suggestion.song.slug,
           );
           const busy = busyId === suggestion.id;
+          const currentParts = currentSong?.parts ?? [];
+          const partCount = Math.max(
+            currentParts.length,
+            suggestion.song.parts.length,
+          );
 
           return (
             <article
@@ -156,6 +173,8 @@ export default function CarolSongSuggestionReview() {
                           {currentSong.title}
                         </span>
                       </>
+                    ) : suggestion.isNew ? (
+                      "New song submission"
                     ) : (
                       `Song ${suggestion.song.slug}`
                     )}
@@ -189,24 +208,92 @@ export default function CarolSongSuggestionReview() {
                   </div>
                 ))}
               </div>
-              {currentSong && (
-                <details className="mt-3 rounded-xl border border-border/70 bg-background/50 px-3 py-2">
-                  <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
-                    Compare current lyrics
-                  </summary>
-                  <div className="mt-2 max-h-40 space-y-3 overflow-y-auto">
-                    {currentSong.parts.map((part, index) => (
-                      <pre
-                        key={`${currentSong.slug}-current-${index}`}
-                        lang="ml"
-                        className="whitespace-pre-wrap font-malayalam text-xs leading-relaxed text-muted-foreground"
-                      >
-                        {Array.isArray(part.text) ? part.text.join("\n") : part.text}
-                      </pre>
-                    ))}
-                  </div>
-                </details>
-              )}
+              <div className="mt-3 rounded-xl border border-border/70 bg-background/50 p-3">
+                <p className="mb-2 text-xs font-semibold">Changes</p>
+                {currentSong &&
+                  currentSong.title !== suggestion.song.title && (
+                    <div className="mb-3 space-y-1">
+                      <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                        Title
+                      </p>
+                      <p className="rounded bg-destructive/10 px-2 py-1 font-malayalam text-sm text-destructive line-through">
+                        - {currentSong.title}
+                      </p>
+                      <p className="rounded bg-emerald-500/10 px-2 py-1 font-malayalam text-sm text-emerald-800 dark:text-emerald-200">
+                        + {suggestion.song.title}
+                      </p>
+                    </div>
+                  )}
+                <div className="max-h-64 space-y-3 overflow-y-auto">
+                  {Array.from({ length: partCount }, (_, index) => {
+                    const currentPart = currentParts[index];
+                    const proposedPart = suggestion.song.parts[index];
+                    const currentText = currentPart
+                      ? Array.isArray(currentPart.text)
+                        ? currentPart.text.join("\n")
+                        : currentPart.text
+                      : "";
+                    const proposedText = proposedPart
+                      ? Array.isArray(proposedPart.text)
+                        ? proposedPart.text.join("\n")
+                        : proposedPart.text
+                      : "";
+                    const changes = currentPart
+                      ? proposedPart
+                        ? diffLines(currentText, proposedText)
+                        : currentText
+                            .split("\n")
+                            .map((text) => ({ kind: "removed" as const, text }))
+                      : proposedText
+                          .split("\n")
+                          .map((text) => ({ kind: "added" as const, text }));
+
+                    return (
+                      <section key={`${suggestion.id}-diff-${index}`}>
+                        <p className="mb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                          Section {index + 1}
+                        </p>
+                        {currentPart &&
+                          proposedPart &&
+                          currentPart.type !== proposedPart.type && (
+                            <>
+                              <p className="rounded bg-destructive/10 px-2 py-1 text-xs text-destructive line-through">
+                                - {currentPart.type}
+                              </p>
+                              <p className="rounded bg-emerald-500/10 px-2 py-1 text-xs text-emerald-800 dark:text-emerald-200">
+                                + {proposedPart.type}
+                              </p>
+                            </>
+                          )}
+                        <div className="space-y-0.5">
+                          {changes.map((change, lineIndex) => (
+                            <p
+                              key={`${lineIndex}-${change.kind}`}
+                              lang="ml"
+                              className={`whitespace-pre-wrap rounded px-2 py-0.5 font-malayalam text-xs leading-relaxed ${
+                                change.kind === "added"
+                                  ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-200"
+                                  : change.kind === "removed"
+                                    ? "bg-destructive/10 text-destructive line-through"
+                                    : "text-muted-foreground"
+                              }`}
+                            >
+                              <span aria-hidden="true" className="mr-2 font-mono">
+                                {change.kind === "added"
+                                  ? "+"
+                                  : change.kind === "removed"
+                                    ? "-"
+                                    : " "}
+                              </span>
+                              {change.text || "\u00a0"}
+                            </p>
+                          ))}
+                        </div>
+                      </section>
+                    );
+                  })}
+                </div>
+              </div>
               <div className="mt-3 flex justify-end gap-2">
                 <button
                   type="button"

@@ -3,9 +3,10 @@
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronRight, Radio, Search, Sparkles, X } from "lucide-react";
+import { ChevronRight, Plus, Radio, Search, Sparkles, X } from "lucide-react";
 import CarolLeaderControls from "@/components/carol/CarolLeaderControls";
 import CarolLiveTransition from "@/components/carol/CarolLiveTransition";
+import CarolSongSuggestionEditor from "@/components/carol/CarolSongSuggestionEditor";
 import CarolSongbookEditor from "@/components/carol/CarolSongbookEditor";
 import CarolSongSuggester from "@/components/carol/CarolSongSuggester";
 import { useCarolSongbook } from "@/components/carol/CarolSongbookProvider";
@@ -15,8 +16,14 @@ import {
 } from "@/lib/carol/constants";
 import { consumeCarolForceFollow } from "@/lib/carol/follow-mode";
 import { useCarolSession } from "@/hooks/useCarolSession";
+import type { CarolSong } from "@/lib/carol/songbook-types";
 
 const browsePreferenceKey = `carol-browse-locally:${CAROL_SESSION_KEY}`;
+const newSongSuggestion: CarolSong = {
+  slug: "new-song-suggestion",
+  title: "",
+  parts: [{ type: "stanza", text: "" }],
+};
 
 type SongIndexPageProps = {
   searchParams: Promise<{
@@ -41,6 +48,7 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
   } = useCarolSession();
   const [query, setQuery] = useState("");
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const [newSongSuggestionOpen, setNewSongSuggestionOpen] = useState(false);
   const suggestionsDialogRef = useRef<HTMLDialogElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const firstSearchResultRef = useRef<HTMLButtonElement>(null);
@@ -229,7 +237,7 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
         <div
           role="search"
           aria-label="Search the Carol songbook"
-          className="group relative z-50 flex min-h-14 items-center gap-2 rounded-2xl border border-border/80 bg-card/90 px-3 py-1.5 shadow-sm transition-colors duration-200 hover:border-primary/30 focus-within:border-primary/50 focus-within:ring-4 focus-within:ring-primary/10"
+          className="group relative z-50 flex min-h-14 items-center gap-1 rounded-2xl border border-border/80 bg-card/90 px-2 py-1.5 shadow-sm transition-colors duration-200 hover:border-primary/30 focus-within:border-primary/50 focus-within:ring-4 focus-within:ring-primary/10 sm:gap-2 sm:px-3"
         >
           <Search
             className="h-5 w-5 shrink-0 text-muted-foreground transition-colors group-focus-within:text-primary"
@@ -243,7 +251,7 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
               showSearchSuggestions ? "carol-song-search-results" : undefined
             }
             placeholder="പാട്ട് തേടാം…"
-            className="min-w-0 flex-1 bg-transparent py-2.5 font-malayalam text-base text-foreground outline-none placeholder:text-muted-foreground sm:text-lg"
+            className="min-w-[4rem] flex-1 bg-transparent py-2.5 font-malayalam text-base text-foreground outline-none placeholder:text-muted-foreground sm:text-lg"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
@@ -289,11 +297,10 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
                   }
                   setBrowseLocally(false);
                 }}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-primary/15 bg-primary/10 px-2.5 py-2 text-xs font-semibold text-primary transition hover:bg-primary/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-primary/15 bg-primary/10 px-2.5 text-xs font-semibold text-primary transition hover:bg-primary/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <Radio className="h-4 w-4" aria-hidden="true" />
-                <span className="hidden min-[360px]:inline">Follow live</span>
-                <span className="min-[360px]:hidden">Follow</span>
+                <span className="hidden min-[500px]:inline">Follow live</span>
               </motion.button>
             )}
           </AnimatePresence>
@@ -305,13 +312,27 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
             aria-controls="carol-song-suggestions"
             title="ഏത് പാട്ട് പാടാം 🤔"
             onClick={() => setSuggestionsOpen(true)}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-primary/15 bg-primary/5 px-2.5 py-2 text-xs font-semibold text-primary transition hover:border-primary/35 hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-primary/15 bg-primary/5 px-2.5 text-xs font-semibold text-primary transition hover:border-primary/35 hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <Sparkles className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden font-malayalam min-[360px]:inline">
+            <span className="hidden font-malayalam min-[500px]:inline">
               ഏത് പാട്ട് പാടാം
             </span>
-            <span aria-hidden="true">🤔</span>
+            <span aria-hidden="true" className="hidden min-[500px]:inline">
+              🤔
+            </span>
+          </button>
+          <button
+            type="button"
+            aria-label="Suggest a new song"
+            aria-haspopup="dialog"
+            title="Suggest a new song"
+            onClick={() => setNewSongSuggestionOpen(true)}
+            className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-primary/15 bg-primary/5 px-2.5 text-xs font-semibold text-primary transition hover:border-primary/35 hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span className="min-[500px]:hidden">Add</span>
+            <span className="hidden min-[500px]:inline">Add song</span>
           </button>
           {isAdminView && session?.isLeader && <CarolSongbookEditor />}
           <AnimatePresence initial={false}>
@@ -382,6 +403,14 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
           </AnimatePresence>
         </div>
       </header>
+
+      <CarolSongSuggestionEditor
+        key="new-song-submission"
+        song={newSongSuggestion}
+        isNew
+        open={newSongSuggestionOpen}
+        onClose={() => setNewSongSuggestionOpen(false)}
+      />
 
       {(isAdminView || actionError) && (
         <div className="mt-4 space-y-4">

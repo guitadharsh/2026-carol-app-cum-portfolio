@@ -5,6 +5,7 @@ import {
   requestHasSameOrigin,
 } from "@/lib/carol/leader-auth";
 import {
+  countPendingCarolSongEditSuggestions,
   listPendingCarolSongEditSuggestions,
   reviewCarolSongEditSuggestion,
   submitCarolSongEditSuggestion,
@@ -21,7 +22,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let body: { song?: unknown };
+  let body: { song?: unknown; isNew?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -31,7 +32,10 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (!isCarolSong(body.song)) {
+  if (
+    !isCarolSong(body.song) ||
+    (body.isNew !== undefined && typeof body.isNew !== "boolean")
+  ) {
     return NextResponse.json(
       { error: "Enter a title and at least one valid song section." },
       { status: 400 },
@@ -41,6 +45,7 @@ export async function POST(request: NextRequest) {
   try {
     const suggestionId = await submitCarolSongEditSuggestion(
       body.song,
+      body.isNew === true,
       hashRequestIp(request),
     );
     return NextResponse.json(
@@ -77,6 +82,14 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    if (request.nextUrl.searchParams.get("count") === "1") {
+      const pendingCount = await countPendingCarolSongEditSuggestions();
+      return NextResponse.json(
+        { pendingCount },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    }
+
     const suggestions = await listPendingCarolSongEditSuggestions();
     return NextResponse.json(
       { suggestions },

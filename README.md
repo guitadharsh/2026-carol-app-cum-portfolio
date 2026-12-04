@@ -61,6 +61,8 @@ The portfolio is live at [adharshd.in](https://adharshd.in).
   song; larger reactions drift in a smooth wave through the center of the screen.
 - Leader-only 🔁 repeat prompts, with live song suggestions based on recent
   selections.
+- Let visitors suggest lyric corrections or new songs for leader review; approved
+  changes publish to the shared songbook.
 
 ## Tech Stack
 
@@ -111,6 +113,8 @@ new query for each file:
 5. `20261204030000_add_carol_emotion_reactions.sql`
 6. `20261205010000_add_carol_song_overrides.sql`
 7. `20261205020000_add_carol_song_edit_suggestions.sql`
+8. `20261205030000_add_carol_new_song_suggestions.sql`
+9. `20261205040000_limit_carol_suggestions_to_two_minutes.sql`
 
 The first migration creates the shared Carol session and leader-login
 rate-limiting. The second adds per-song reaction limits and the live reaction
@@ -119,7 +123,9 @@ are already applied, run only the remaining migration files in order. The
 fourth allows each viewer up to five reactions per song. A successful migration
 may report “Success. No rows returned.” The fifth adds the Angry and Cry
 reactions to the live reaction service. The sixth enables shared song edits; the
-seventh adds the public suggestion review queue and songbook change events.
+seventh adds the public suggestion review queue and songbook change events. The
+eighth allows visitors to suggest new songs for admin approval.
+The ninth sets the suggestion limit to five submissions per IP per two minutes.
 
 Do not delete migrations or rerun ones already applied. To automate schema
 updates during deployment, this project would need Supabase CLI migration

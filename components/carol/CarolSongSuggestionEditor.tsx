@@ -8,6 +8,7 @@ interface CarolSongSuggestionEditorProps {
   song: CarolSong;
   open: boolean;
   onClose: () => void;
+  isNew?: boolean;
 }
 
 function copySong(song: CarolSong): CarolSong {
@@ -20,13 +21,24 @@ function copySong(song: CarolSong): CarolSong {
   };
 }
 
+function createDraft(song: CarolSong, isNew: boolean): CarolSong {
+  return isNew
+    ? {
+        slug: "new-song-suggestion",
+        title: "",
+        parts: [{ type: "stanza", text: "" }],
+      }
+    : copySong(song);
+}
+
 export default function CarolSongSuggestionEditor({
   song,
   open,
   onClose,
+  isNew = false,
 }: CarolSongSuggestionEditorProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [draft, setDraft] = useState(() => copySong(song));
+  const [draft, setDraft] = useState(() => createDraft(song, isNew));
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -41,7 +53,7 @@ export default function CarolSongSuggestionEditor({
 
   const closeDialog = () => {
     if (saving) return;
-    setDraft(copySong(song));
+    setDraft(createDraft(song, isNew));
     setSaveError(null);
     setSubmitted(false);
     onClose();
@@ -71,6 +83,7 @@ export default function CarolSongSuggestionEditor({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          isNew,
           song: {
             ...draft,
             title: draft.title.trim(),
@@ -117,12 +130,18 @@ export default function CarolSongSuggestionEditor({
               id="carol-song-suggestion-title"
               className="text-lg font-semibold text-foreground"
             >
-              {submitted ? "Suggestion submitted" : "Suggest a correction"}
+              {submitted
+                ? "Suggestion submitted"
+                : isNew
+                  ? "Suggest a new song"
+                  : "Suggest a correction"}
             </h2>
             <p className="text-xs text-muted-foreground">
               {submitted
                 ? "An admin will review it before it goes live."
-                : `Correction for ${song.title}`}
+                : isNew
+                  ? "New song submission"
+                  : `Correction for ${song.title}`}
             </p>
           </div>
           <button
@@ -139,7 +158,7 @@ export default function CarolSongSuggestionEditor({
         {submitted ? (
           <div className="p-5">
             <p role="status" className="text-sm text-primary">
-              Thank you. Your song correction is waiting for admin review.
+              Thank you. Your song suggestion is waiting for admin review.
             </p>
             <button
               type="button"
@@ -155,8 +174,9 @@ export default function CarolSongSuggestionEditor({
             className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5"
           >
             <p className="mb-4 rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs leading-relaxed text-muted-foreground">
-              Your changes will be submitted for review and won’t appear in the
-              songbook until an admin approves them.
+              {isNew
+                ? "Your new song will be reviewed by an admin before it appears in the songbook."
+                : "Your changes will be submitted for review and won’t appear in the songbook until an admin approves them."}
             </p>
             <label
               htmlFor="carol-public-song-title"

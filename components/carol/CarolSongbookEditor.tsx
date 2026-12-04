@@ -43,7 +43,48 @@ export default function CarolSongbookEditor() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [syncFeedback, setSyncFeedback] = useState<string | null>(null);
+  const [pendingSuggestionCount, setPendingSuggestionCount] = useState(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    const updatePendingCount = async () => {
+      try {
+        const response = await fetch("/api/carol/song-suggestions?count=1", {
+          cache: "no-store",
+        });
+        const payload = (await response.json()) as {
+          pendingCount?: unknown;
+          error?: string;
+        };
+        if (
+          !response.ok ||
+          typeof payload.pendingCount !== "number" ||
+          !Number.isInteger(payload.pendingCount)
+        ) {
+          throw new Error(payload.error ?? "Unable to check pending suggestions.");
+        }
+        if (active) setPendingSuggestionCount(payload.pendingCount);
+      } catch (error) {
+        if (active) {
+          console.warn("Unable to check pending Carol suggestions:", error);
+        }
+      }
+    };
+
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void updatePendingCount();
+    };
+    void updatePendingCount();
+    const interval = window.setInterval(refreshWhenVisible, 60_000);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, []);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -131,20 +172,38 @@ export default function CarolSongbookEditor() {
   return (
     <>
       <div className="flex shrink-0 items-center gap-1">
-        <button
-          type="button"
-          aria-label="Edit songbook"
-          title="Edit songbook"
-          disabled={loading || syncing}
-          onClick={() => {
-            setNotice(null);
-            setReviewingSuggestions(false);
-            setDialogOpen(true);
-          }}
-          className="grid size-9 place-items-center rounded-xl border border-border bg-card text-foreground transition hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <Pencil className="h-4 w-4" aria-hidden="true" />
-        </button>
+        <div className="relative">
+          <button
+            type="button"
+            aria-label={
+              pendingSuggestionCount > 0
+                ? `Edit songbook, ${pendingSuggestionCount} pending suggestions`
+                : "Edit songbook"
+            }
+            title={
+              pendingSuggestionCount > 0
+                ? `${pendingSuggestionCount} pending song suggestions`
+                : "Edit songbook"
+            }
+            disabled={loading || syncing}
+            onClick={() => {
+              setNotice(null);
+              setReviewingSuggestions(false);
+              setDialogOpen(true);
+            }}
+            className="grid size-9 place-items-center rounded-xl border border-border bg-card text-foreground transition hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <Pencil className="h-4 w-4" aria-hidden="true" />
+          </button>
+          {pendingSuggestionCount > 0 && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-1.5 -top-1.5 grid min-h-5 min-w-5 place-items-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-none text-white shadow-sm"
+            >
+              {pendingSuggestionCount > 99 ? "99+" : pendingSuggestionCount}
+            </span>
+          )}
+        </div>
         <button
           type="button"
           aria-label="Sync songbook from server"
@@ -230,7 +289,9 @@ export default function CarolSongbookEditor() {
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 Back to songs
               </button>
-              <CarolSongSuggestionReview />
+              <CarolSongSuggestionReview
+                onPendingCountChange={setPendingSuggestionCount}
+              />
             </div>
           ) : !draft ? (
             <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5">

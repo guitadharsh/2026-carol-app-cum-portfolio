@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:carol": "node --test lib/carol/song-recommendation.test.mjs"
+    "test:carol": "node --test lib/carol/song-recommendation.test.mjs lib/carol/song-diff.test.mjs"
   },
   "dependencies": {
     "@emailjs/browser": "^4.4.1",
