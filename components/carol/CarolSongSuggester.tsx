@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { songs } from "@/lib/songs";
+import { useCarolSongbook } from "@/components/carol/CarolSongbookProvider";
 import {
   CAROL_SESSION_KEY,
   CAROL_SUGGESTION_HISTORY_SIZE,
 } from "@/lib/carol/constants";
 import { suggestCarolSong } from "@/lib/carol/song-recommendation.mjs";
+import type { CarolSong } from "@/lib/carol/songbook-types";
 
 interface CarolSongSuggesterProps {
   activeSongId: string | null;
@@ -19,7 +20,7 @@ interface CarolSongSuggesterProps {
 const storageKey = `carol-suggestion-history:${CAROL_SESSION_KEY}`;
 const spinDurationMs = 2200;
 
-function readHistory(): string[] {
+function readHistory(availableSongs: readonly CarolSong[]): string[] {
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
     if (
@@ -27,7 +28,7 @@ function readHistory(): string[] {
       parsed.every(
         (songId) =>
           typeof songId === "string" &&
-          songs.some((song) => song.slug === songId),
+          availableSongs.some((song) => song.slug === songId),
       )
     ) {
       return parsed.slice(0, CAROL_SUGGESTION_HISTORY_SIZE);
@@ -50,6 +51,7 @@ export default function CarolSongSuggester({
   isOpen,
   onOpenSong,
 }: CarolSongSuggesterProps) {
+  const { songs, loading: songsLoading } = useCarolSongbook();
   const [recentSongIds, setRecentSongIds] = useState<string[]>([]);
   const [suggestionId, setSuggestionId] = useState<string | null>(null);
   const [rollingSongId, setRollingSongId] = useState(songs[0]?.slug ?? "");
@@ -69,7 +71,11 @@ export default function CarolSongSuggester({
   }, [activeSongId, suggestionId]);
 
   useEffect(() => {
-    setRecentSongIds(readHistory());
+    if (songsLoading) return;
+    setRecentSongIds(readHistory(songs));
+  }, [songs, songsLoading]);
+
+  useEffect(() => {
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
@@ -151,14 +157,14 @@ export default function CarolSongSuggester({
     };
 
     roll();
-  }, [recentSongIds, reduceMotion]);
+  }, [recentSongIds, reduceMotion, songs]);
 
   useEffect(() => {
     suggestRef.current = suggest;
   }, [suggest]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || songsLoading) return;
 
     suggestRef.current();
     return () => {
@@ -166,7 +172,7 @@ export default function CarolSongSuggester({
       timerRef.current = null;
       thinkingRef.current = false;
     };
-  }, [isOpen]);
+  }, [isOpen, songsLoading]);
 
   const openSong = async () => {
     if (!suggestionId || opening) return;

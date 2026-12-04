@@ -2,7 +2,7 @@
 
 import { LoaderCircle } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
-import { songs } from "@/lib/songs";
+import { useCarolSongbook } from "@/components/carol/CarolSongbookProvider";
 
 export default function CarolLiveTransition({
   songId,
@@ -12,6 +12,7 @@ export default function CarolLiveTransition({
   message?: string | null;
 }) {
   const reduceMotion = useReducedMotion();
+  const { songs } = useCarolSongbook();
   const songTitle = songs.find((song) => song.slug === songId)?.title ?? songId;
 
   return (

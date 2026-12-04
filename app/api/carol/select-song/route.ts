@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { CAROL_SESSION_KEY } from "@/lib/carol/constants";
 import { isCarolLeaderRequest, requestHasSameOrigin } from "@/lib/carol/leader-auth";
 import { isCarolSongId } from "@/lib/carol/songs";
+import { getCarolSongbook } from "@/lib/carol/songbook-server";
 import { isCarolSessionRow, toCarolSession } from "@/lib/carol/types";
 import { getCarolSupabaseAdmin } from "@/lib/carol/supabase-server";
 
@@ -24,9 +25,26 @@ export async function POST(request: NextRequest) {
   const songId = body.songId;
   if (
     body.sessionKey !== CAROL_SESSION_KEY ||
-    !(songId === null || isCarolSongId(songId))
+    !(songId === null || typeof songId === "string")
   ) {
     return NextResponse.json({ error: "Invalid session or song." }, { status: 400 });
+  }
+
+  if (typeof songId === "string" && !isCarolSongId(songId)) {
+    try {
+      if (!isCarolSongId(songId, await getCarolSongbook())) {
+        return NextResponse.json(
+          { error: "Invalid session or song." },
+          { status: 400 },
+        );
+      }
+    } catch (error) {
+      console.error("Unable to validate the selected Carol song:", error);
+      return NextResponse.json(
+        { error: "Unable to validate the Carol songbook." },
+        { status: 503 },
+      );
+    }
   }
 
   try {

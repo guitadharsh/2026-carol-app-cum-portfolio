@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { CAROL_SESSION_KEY } from "@/lib/carol/constants";
 import { isCarolLeaderRequest, requestHasSameOrigin } from "@/lib/carol/leader-auth";
 import { isCarolSongId } from "@/lib/carol/songs";
+import { getCarolSongbook } from "@/lib/carol/songbook-server";
 import {
   isCarolReactionEvent,
   isCarolReactionType,
@@ -37,13 +38,30 @@ export async function POST(request: NextRequest) {
   const isLeader = isCarolLeaderRequest(request);
   if (
     body.sessionKey !== CAROL_SESSION_KEY ||
-    !isCarolSongId(body.songId) ||
+    typeof body.songId !== "string" ||
     !isCarolReactionType(body.reaction)
   ) {
     return NextResponse.json(
       { error: "Invalid session, song, or reaction." },
       { status: 400 },
     );
+  }
+
+  if (!isCarolSongId(body.songId)) {
+    try {
+      if (!isCarolSongId(body.songId, await getCarolSongbook())) {
+        return NextResponse.json(
+          { error: "Invalid session, song, or reaction." },
+          { status: 400 },
+        );
+      }
+    } catch (error) {
+      console.error("Unable to validate the reaction song:", error);
+      return NextResponse.json(
+        { error: "Unable to validate the Carol songbook." },
+        { status: 503 },
+      );
+    }
   }
 
   if (body.reaction === "repeat" && !isLeader) {

@@ -6,13 +6,14 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ChevronRight, Radio, Search, Sparkles, X } from "lucide-react";
 import CarolLeaderControls from "@/components/carol/CarolLeaderControls";
 import CarolLiveTransition from "@/components/carol/CarolLiveTransition";
+import CarolSongbookEditor from "@/components/carol/CarolSongbookEditor";
 import CarolSongSuggester from "@/components/carol/CarolSongSuggester";
+import { useCarolSongbook } from "@/components/carol/CarolSongbookProvider";
 import {
   CAROL_LIVE_TRANSITION_DELAY_MS,
   CAROL_SESSION_KEY,
 } from "@/lib/carol/constants";
 import { consumeCarolForceFollow } from "@/lib/carol/follow-mode";
-import { songs } from "@/lib/songs";
 import { useCarolSession } from "@/hooks/useCarolSession";
 
 const browsePreferenceKey = `carol-browse-locally:${CAROL_SESSION_KEY}`;
@@ -28,6 +29,7 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
   const { admin, browse } = use(searchParams);
   const isAdminView = admin === "kidu";
   const router = useRouter();
+  const { songs } = useCarolSongbook();
   const {
     session,
     connection,
@@ -311,6 +313,7 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
             </span>
             <span aria-hidden="true">🤔</span>
           </button>
+          {isAdminView && session?.isLeader && <CarolSongbookEditor />}
           <AnimatePresence initial={false}>
             {showSearchSuggestions && (
               <motion.div
@@ -401,7 +404,6 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
           )}
         </div>
       )}
-
       {!showSearchSuggestions && (
         <section aria-label="Carol songs" className="mt-6">
           <div className="divide-y divide-border/60">

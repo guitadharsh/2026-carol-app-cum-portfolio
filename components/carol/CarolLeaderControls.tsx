@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import type { CarolSession } from "@/lib/carol/types";
 import type { CarolConnectionState } from "@/hooks/useCarolSession";
-import { songs } from "@/lib/songs";
+import { useCarolSongbook } from "@/components/carol/CarolSongbookProvider";
 
 interface CarolLeaderControlsProps {
   adminView: boolean;
@@ -43,6 +43,7 @@ export default function CarolLeaderControls({
   showActiveSong = true,
   integrated = false,
 }: CarolLeaderControlsProps) {
+  const { songs } = useCarolSongbook();
   const [pin, setPin] = useState("");
   const [authError, setAuthError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

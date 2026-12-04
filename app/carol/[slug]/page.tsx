@@ -4,17 +4,18 @@ import { use, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, LoaderCircle } from "lucide-react";
 import CarolLiveTransition from "@/components/carol/CarolLiveTransition";
 import CarolLiveReactions from "@/components/carol/CarolLiveReactions";
 import CarolLeaderControls from "@/components/carol/CarolLeaderControls";
+import CarolSongSuggestionEditor from "@/components/carol/CarolSongSuggestionEditor";
+import { useCarolSongbook } from "@/components/carol/CarolSongbookProvider";
 import { useCarolSession } from "@/hooks/useCarolSession";
 import {
   CAROL_LIVE_TRANSITION_DELAY_MS,
   CAROL_SESSION_KEY,
 } from "@/lib/carol/constants";
 import { consumeCarolForceFollow } from "@/lib/carol/follow-mode";
-import { songs } from "@/lib/songs";
 
 type SongPageProps = {
   params: Promise<{ slug: string }>;
@@ -40,6 +41,7 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
   const preview = query.preview === "1";
   const adminView = query.admin === "kidu";
   const router = useRouter();
+  const { songs, loading: songbookLoading } = useCarolSongbook();
   const {
     session,
     connection,
@@ -51,6 +53,7 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
     forceFollow,
   } = useCarolSession();
   const [actionError, setActionError] = useState<string | null>(null);
+  const [suggestionEditorOpen, setSuggestionEditorOpen] = useState(false);
   const [liveNavigationSongId, setLiveNavigationSongId] = useState<string | null>(
     null,
   );
@@ -59,6 +62,7 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
   const keepPageAfterStopRef = useRef(false);
   const sessionRef = useRef(session);
   const liveNavigationTargetRef = useRef<string | null>(null);
+  const songNumberTapRef = useRef({ count: 0, lastTappedAt: 0 });
   const liveNavigationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
@@ -123,6 +127,18 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
   };
 
   const song = songs.find((item) => item.slug === slug);
+  const openSuggestionEditorAfterTripleTap = () => {
+    const now = Date.now();
+    const previous = songNumberTapRef.current;
+    const count =
+      now - previous.lastTappedAt <= 1200 ? previous.count + 1 : 1;
+    songNumberTapRef.current = { count, lastTappedAt: now };
+
+    if (count === 3) {
+      songNumberTapRef.current = { count: 0, lastTappedAt: 0 };
+      setSuggestionEditorOpen(true);
+    }
+  };
 
   useEffect(() => {
     if (!liveNavigationSongId || slug !== liveNavigationSongId) return;
@@ -192,6 +208,21 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
   };
 
   if (!song) {
+    if (songbookLoading) {
+      return (
+        <main
+          role="status"
+          className="grid min-h-screen place-items-center text-muted-foreground"
+        >
+          <LoaderCircle
+            className="h-7 w-7 animate-spin text-primary motion-reduce:animate-none"
+            aria-hidden="true"
+          />
+          <span className="sr-only">Loading song</span>
+        </main>
+      );
+    }
+
     return (
       <main className="mx-auto min-h-screen max-w-2xl px-4 py-10 text-center">
         <p className="text-muted-foreground">That song could not be found.</p>
@@ -282,19 +313,23 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
               </Link>
               {adminView && (
                 <div className="min-w-0 flex-1">
-                  <CarolLeaderControls
-                    adminView={adminView}
-                    following={!preview && Boolean(session?.activeSongId)}
-                    session={session}
-                    connection={connection}
-                    error={error}
-                    onRefresh={refresh}
-                    onStopBroadcast={stopBroadcast}
-                    onStopLive={stopBroadcastAndStay}
-                    onForceFollow={forceFollow}
-                    showActiveSong={false}
-                    integrated
-                  />
+                  {sessionLoading ? (
+                    <div aria-hidden="true" className="h-8 min-w-24" />
+                  ) : (
+                    <CarolLeaderControls
+                      adminView={adminView}
+                      following={!preview && Boolean(session?.activeSongId)}
+                      session={session}
+                      connection={connection}
+                      error={error}
+                      onRefresh={refresh}
+                      onStopBroadcast={stopBroadcast}
+                      onStopLive={stopBroadcastAndStay}
+                      onForceFollow={forceFollow}
+                      showActiveSong={false}
+                      integrated
+                    />
+                  )}
                 </div>
               )}
             </div>
@@ -390,12 +425,19 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
             lang="ml"
             className="mb-5 flex flex-col items-center gap-2 text-center font-malayalam text-2xl font-semibold leading-tight text-foreground sm:mb-8 sm:text-4xl"
           >
-            <span
-              aria-hidden="true"
-              className="inline-flex size-8 items-center justify-center rounded-full border border-primary/35 bg-primary/10 font-mono text-xs font-semibold tabular-nums tracking-normal text-primary shadow-sm sm:size-9 sm:text-sm"
+            <button
+              type="button"
+              aria-label={`Song ${String(songNumber).padStart(2, "0")}. Tap three times to suggest a correction.`}
+              onClick={openSuggestionEditorAfterTripleTap}
+              className="grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              {String(songNumber).padStart(2, "0")}
-            </span>
+              <span
+                aria-hidden="true"
+                className="inline-flex size-8 items-center justify-center rounded-full border border-primary/35 bg-primary/10 font-mono text-xs font-semibold tabular-nums text-primary shadow-sm transition-colors hover:border-primary/55 hover:bg-primary/15 sm:size-9 sm:text-sm"
+              >
+                {String(songNumber).padStart(2, "0")}
+              </span>
+            </button>
             <span lang="en" className="sr-only">
               Song {String(songNumber).padStart(2, "0")}:{" "}
             </span>
@@ -429,6 +471,13 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
         </motion.article>
       </AnimatePresence>
 
+      <CarolSongSuggestionEditor
+        key={`song-suggestion-editor-${song.slug}`}
+        song={song}
+        open={suggestionEditorOpen}
+        onClose={() => setSuggestionEditorOpen(false)}
+      />
+
       {adminView && session?.isLeader && session.activeSongId !== song.slug && (
         <button
           type="button"
@@ -440,7 +489,7 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
       )}
       {canReactLive && (
         <CarolLiveReactions
-          key={song.slug}
+          key={`live-reactions-${song.slug}`}
           songId={song.slug}
           isLeader={Boolean(session?.isLeader)}
         />
