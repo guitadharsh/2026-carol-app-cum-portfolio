@@ -388,18 +388,18 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
           </AnimatePresence>
           <h1
             lang="ml"
-            className="mb-5 text-center font-malayalam text-2xl font-semibold leading-tight text-foreground sm:mb-8 sm:text-4xl"
+            className="mb-5 flex flex-col items-center gap-2 text-center font-malayalam text-2xl font-semibold leading-tight text-foreground sm:mb-8 sm:text-4xl"
           >
             <span
               aria-hidden="true"
-              className="mr-2 inline-flex size-6 translate-y-[-1px] items-center justify-center rounded-full border border-primary/20 bg-primary/5 align-middle font-mono text-[10px] font-semibold tabular-nums tracking-normal text-primary sm:size-7 sm:text-xs"
+              className="inline-flex size-8 items-center justify-center rounded-full border border-primary/35 bg-primary/10 font-mono text-xs font-semibold tabular-nums tracking-normal text-primary shadow-sm sm:size-9 sm:text-sm"
             >
               {String(songNumber).padStart(2, "0")}
             </span>
-            <span className="sr-only">
+            <span lang="en" className="sr-only">
               Song {String(songNumber).padStart(2, "0")}:{" "}
             </span>
-            {song.title}
+            <span>{song.title}</span>
           </h1>
 
           <div className="space-y-3 sm:space-y-5">
