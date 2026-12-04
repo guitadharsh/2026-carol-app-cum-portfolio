@@ -4,6 +4,7 @@ import { use, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import CarolLiveTransition from "@/components/carol/CarolLiveTransition";
 import CarolLiveReactions from "@/components/carol/CarolLiveReactions";
 import CarolLeaderControls from "@/components/carol/CarolLeaderControls";
@@ -263,19 +264,21 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
             <div
               className={
                 adminView
-                  ? "flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card/65 sm:flex-row"
+                  ? "flex min-w-0 items-center gap-1.5 overflow-hidden rounded-2xl border border-border/70 bg-card/65 px-2 py-1.5"
                   : "flex items-center justify-between gap-3"
               }
             >
               <Link
+                aria-label="Back to songbook"
                 href={adminView ? "/carol?admin=kidu" : "/carol"}
                 className={
                   adminView
-                    ? "inline-flex w-full shrink-0 items-center justify-start border-b border-border/60 px-4 py-2.5 text-sm text-foreground transition hover:bg-secondary sm:w-auto sm:border-b-0 sm:border-r"
-                    : "rounded-full border border-border bg-card px-4 py-2 text-sm text-foreground transition hover:bg-secondary"
+                    ? "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-2 text-xs font-medium text-foreground transition hover:bg-secondary"
+                    : "inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-2 text-sm text-foreground transition hover:bg-secondary"
                 }
               >
-                Songbook
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Back
               </Link>
               {adminView && (
                 <div className="min-w-0 flex-1">
