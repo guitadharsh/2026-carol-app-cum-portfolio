@@ -49,8 +49,9 @@ The portfolio is live at [adharshd.in](https://adharshd.in).
 ### Carol Songbook
 
 - Search Malayalam carol titles and read lyrics in the Chilanka typeface.
-- Song data loads from the server without browser storage caching; returning to
-  the tab refreshes the songbook.
+- The songbook is cached in browser storage for fast and offline use, then
+  refreshed from Supabase when the cache is a day old. Admin sync fetches the
+  latest songbook and updates that browser's cache.
 - Open song suggestions in a compact dialog so the song list stays in view.
 - Let visitors suggest lyric corrections or new songs for admin review; approved
   changes publish to the shared songbook.

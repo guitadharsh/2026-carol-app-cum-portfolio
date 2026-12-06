@@ -15,6 +15,16 @@ import {
   type CarolSong,
 } from "@/lib/carol/songbook-types";
 
+const songbookCacheKey = "carol-songbook-cache-v2";
+const legacySongbookCacheKey = "carol-songbook-cache-v1";
+const songbookCacheDurationMs = 24 * 60 * 60 * 1000;
+
+interface SongbookCache {
+  version: 1 | 2;
+  songs: CarolSong[];
+  lastCheckedAt: number;
+}
+
 interface SongbookContextValue {
   songs: CarolSong[];
   loading: boolean;
@@ -26,11 +36,39 @@ interface SongbookContextValue {
 
 const SongbookContext = createContext<SongbookContextValue | null>(null);
 
+function isSongbookCache(value: unknown): value is SongbookCache {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+
+  const cache = value as Record<string, unknown>;
+  return (
+    (cache.version === 1 || cache.version === 2) &&
+    isCarolSongList(cache.songs) &&
+    typeof cache.lastCheckedAt === "number" &&
+    Number.isFinite(cache.lastCheckedAt)
+  );
+}
+
+function storeSongbookCache(songs: CarolSong[], lastCheckedAt: number): void {
+  try {
+    localStorage.setItem(
+      songbookCacheKey,
+      JSON.stringify({ version: 2, songs, lastCheckedAt }),
+    );
+    localStorage.removeItem(legacySongbookCacheKey);
+  } catch (storageError) {
+    console.warn("Unable to save the Carol songbook cache:", storageError);
+  }
+}
+
 export function CarolSongbookProvider({ children }: { children: ReactNode }) {
   const [songs, setSongs] = useState<CarolSong[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const songsRef = useRef(songs);
+  const lastCheckedAtRef = useRef<number | null>(null);
   const refreshPromiseRef = useRef<Promise<void> | null>(null);
 
   const refresh = useCallback((): Promise<void> => {
@@ -51,14 +89,18 @@ export function CarolSongbookProvider({ children }: { children: ReactNode }) {
           throw new Error(payload.error ?? "Unable to load saved songs.");
         }
 
+        const checkedAt = Date.now();
+        songsRef.current = payload.songs;
+        lastCheckedAtRef.current = checkedAt;
         setSongs(payload.songs);
         setError(null);
+        storeSongbookCache(payload.songs, checkedAt);
       } catch (loadError) {
         const message =
           loadError instanceof Error
             ? loadError.message
             : "Unable to load saved songs.";
-        setError(message);
+        setError(songsRef.current.length === 0 ? message : null);
         throw new Error(message);
       } finally {
         setLoading(false);
@@ -88,31 +130,63 @@ export function CarolSongbookProvider({ children }: { children: ReactNode }) {
         throw new Error(payload.error ?? "Unable to save this song.");
       }
 
+      const checkedAt = Date.now();
+      songsRef.current = payload.songs;
+      lastCheckedAtRef.current = checkedAt;
       setSongs(payload.songs);
       setError(null);
       setLoading(false);
+      storeSongbookCache(payload.songs, checkedAt);
     },
     [],
   );
 
   useEffect(() => {
+    let cached: SongbookCache | null = null;
     try {
-      localStorage.removeItem("carol-songbook-cache-v1");
+      const serialized =
+        localStorage.getItem(songbookCacheKey) ??
+        localStorage.getItem(legacySongbookCacheKey);
+      if (serialized) {
+        const parsed: unknown = JSON.parse(serialized);
+        if (isSongbookCache(parsed)) {
+          cached = parsed;
+          songsRef.current = parsed.songs;
+          lastCheckedAtRef.current = parsed.lastCheckedAt;
+          setSongs(parsed.songs);
+          setLoading(false);
+          if (parsed.version === 1) {
+            storeSongbookCache(parsed.songs, parsed.lastCheckedAt);
+          }
+        } else {
+          localStorage.removeItem(songbookCacheKey);
+          localStorage.removeItem(legacySongbookCacheKey);
+        }
+      }
     } catch (storageError) {
-      console.warn("Unable to clear the retired Carol songbook cache:", storageError);
+      console.warn("Unable to read the cached Carol songbook:", storageError);
     }
 
-    void refresh().catch((loadError: unknown) => {
-      console.error("Unable to load the Carol songbook:", loadError);
-    });
+    const cacheIsFresh =
+      cached !== null &&
+      cached.lastCheckedAt <= Date.now() &&
+      Date.now() - cached.lastCheckedAt < songbookCacheDurationMs;
 
     const refreshWhenVisible = () => {
-      if (document.visibilityState === "visible") {
+      const lastCheckedAt = lastCheckedAtRef.current;
+      const needsRefresh =
+        lastCheckedAt === null ||
+        lastCheckedAt > Date.now() ||
+        Date.now() - lastCheckedAt >= songbookCacheDurationMs;
+
+      if (document.visibilityState === "visible" && needsRefresh) {
         void refresh().catch((loadError: unknown) => {
           console.error("Unable to refresh the Carol songbook:", loadError);
         });
       }
     };
+
+    if (!cacheIsFresh) refreshWhenVisible();
 
     document.addEventListener("visibilitychange", refreshWhenVisible);
     return () =>

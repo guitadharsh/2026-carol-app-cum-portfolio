@@ -95,7 +95,7 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
           initial={reduceMotion ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
-          transition={{ duration: reduceMotion ? 0 : 0.5, ease: "easeOut" }}
+          transition={{ duration: reduceMotion ? 0 : 0.18, ease: "easeOut" }}
         >
           <h1
             lang="ml"
@@ -127,8 +127,8 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
                 initial={reduceMotion ? false : { opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{
-                  duration: reduceMotion ? 0 : 0.3,
-                  delay: reduceMotion ? 0 : Math.min(index * 0.06, 0.3),
+                  duration: reduceMotion ? 0 : 0.16,
+                  delay: reduceMotion ? 0 : Math.min(index * 0.025, 0.1),
                 }}
                 className="rounded-xl border border-border bg-card/90 p-4 shadow-sm sm:rounded-2xl sm:p-7"
               >
