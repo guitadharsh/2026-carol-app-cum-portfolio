@@ -1,18 +1,28 @@
 alter table public.carol_song_overrides
-  add column source_slug text,
-  add constraint carol_song_overrides_source_slug_new_check
-    check (source_slug is null or is_new = false);
+  add column if not exists source_slug text;
 
+alter table public.carol_song_overrides
+  drop constraint if exists carol_song_overrides_source_slug_new_check;
+
+alter table public.carol_song_overrides
+  add constraint carol_song_overrides_source_slug_new_check
+  check (source_slug is null or is_new = false);
+
+drop index if exists public.carol_song_overrides_source_slug_unique;
 create unique index carol_song_overrides_source_slug_unique
   on public.carol_song_overrides (source_slug)
   where source_slug is not null;
 
 alter table public.carol_song_edit_suggestions
-  add column suggested_slug text;
+  add column if not exists suggested_slug text;
 
 update public.carol_song_edit_suggestions
 set suggested_slug = 'carol-song-' || replace(id::text, '-', '')
-where is_new;
+where is_new
+  and suggested_slug is null;
+
+alter table public.carol_song_edit_suggestions
+  drop constraint if exists carol_song_edit_suggestions_suggested_slug_check;
 
 alter table public.carol_song_edit_suggestions
   add constraint carol_song_edit_suggestions_suggested_slug_check
@@ -27,6 +37,7 @@ alter table public.carol_song_edit_suggestions
     )
   );
 
+drop index if exists public.carol_song_edit_suggestions_pending_slug_unique;
 create unique index carol_song_edit_suggestions_pending_slug_unique
   on public.carol_song_edit_suggestions (suggested_slug)
   where suggested_slug is not null and status = 'pending';
@@ -39,7 +50,7 @@ drop function if exists public.submit_carol_song_edit_suggestion(
   boolean
 );
 
-create function public.submit_carol_song_edit_suggestion(
+create or replace function public.submit_carol_song_edit_suggestion(
   p_song_slug text,
   p_suggested_title text,
   p_suggested_parts jsonb,
@@ -146,6 +157,9 @@ begin
   return new;
 end;
 $function$;
+
+drop trigger if exists carol_song_overrides_update_suggestion_slug
+  on public.carol_song_overrides;
 
 create trigger carol_song_overrides_update_suggestion_slug
 after update of slug on public.carol_song_overrides
