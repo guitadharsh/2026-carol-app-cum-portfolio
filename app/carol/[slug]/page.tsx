@@ -3,13 +3,12 @@
 import { use, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
-import { ArrowLeft, LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import CarolSongSuggestionEditor from "@/components/carol/CarolSongSuggestionEditor";
 import { useCarolSongbook } from "@/components/carol/CarolSongbookProvider";
 
 type SongPageProps = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ admin?: string | string[] }>;
 };
 
 function decodeRouteSlug(routeSlug: string): string {
@@ -21,11 +20,9 @@ function decodeRouteSlug(routeSlug: string): string {
   }
 }
 
-export default function SongPage({ params, searchParams }: SongPageProps) {
+export default function SongPage({ params }: SongPageProps) {
   const { slug: routeSlug } = use(params);
-  const query = use(searchParams);
   const slug = decodeRouteSlug(routeSlug);
-  const adminView = query.admin === "kidu";
   const { songs, loading: songbookLoading, error } = useCarolSongbook();
   const [suggestionEditorOpen, setSuggestionEditorOpen] = useState(false);
   const reduceMotion = useReducedMotion();
@@ -77,17 +74,6 @@ export default function SongPage({ params, searchParams }: SongPageProps) {
 
   return (
     <main className="mx-auto min-h-screen max-w-3xl px-4 py-8 pb-24">
-      <nav className="sticky top-0 z-30 -mx-4 border-b border-border/20 bg-background/65 px-4 py-2 backdrop-blur-[2px]">
-        <Link
-          aria-label="Back to songbook"
-          href={adminView ? "/carol?admin=kidu" : "/carol"}
-          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-2 text-sm text-foreground transition hover:bg-secondary"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Back
-        </Link>
-      </nav>
-
       <AnimatePresence mode="wait" initial={false}>
         <motion.article
           key={song.slug}
