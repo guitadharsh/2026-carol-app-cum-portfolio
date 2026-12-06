@@ -1,11 +1,13 @@
 "use client";
 
-import { use, useRef, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { LoaderCircle } from "lucide-react";
 import CarolSongSuggestionEditor from "@/components/carol/CarolSongSuggestionEditor";
 import { useCarolSongbook } from "@/components/carol/CarolSongbookProvider";
+import { CAROL_SONGBOOK_NAVIGATION_KEY } from "@/lib/carol/constants";
 
 type SongPageProps = {
   params: Promise<{ slug: string }>;
@@ -23,10 +25,83 @@ function decodeRouteSlug(routeSlug: string): string {
 export default function SongPage({ params }: SongPageProps) {
   const { slug: routeSlug } = use(params);
   const slug = decodeRouteSlug(routeSlug);
+  const router = useRouter();
   const { songs, loading: songbookLoading, error } = useCarolSongbook();
   const [suggestionEditorOpen, setSuggestionEditorOpen] = useState(false);
   const reduceMotion = useReducedMotion();
   const songNumberTapRef = useRef({ count: 0, lastTappedAt: 0 });
+  const returnNavigationRef = useRef<{
+    slug: string;
+    returnPath: string;
+  } | null>(null);
+  const historyEntryUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (returnNavigationRef.current?.slug !== slug) {
+      returnNavigationRef.current = null;
+      try {
+        const serialized = sessionStorage.getItem(
+          CAROL_SONGBOOK_NAVIGATION_KEY,
+        );
+        if (serialized) {
+          const parsed: unknown = JSON.parse(serialized);
+          if (
+            typeof parsed === "object" &&
+            parsed !== null &&
+            !Array.isArray(parsed)
+          ) {
+            const navigation = parsed as Record<string, unknown>;
+            const returnUrl =
+              typeof navigation.returnPath === "string"
+                ? new URL(navigation.returnPath, window.location.origin)
+                : null;
+            if (
+              navigation.slug === slug &&
+              typeof navigation.createdAt === "number" &&
+              Date.now() - navigation.createdAt < 30_000 &&
+              returnUrl?.origin === window.location.origin &&
+              returnUrl.pathname === "/carol"
+            ) {
+              returnNavigationRef.current = {
+                slug,
+                returnPath: `${returnUrl.pathname}${returnUrl.search}`,
+              };
+            }
+          }
+          sessionStorage.removeItem(CAROL_SONGBOOK_NAVIGATION_KEY);
+        }
+      } catch (storageError) {
+        console.warn("Unable to read Carol navigation history:", storageError);
+      }
+    }
+
+    const returnPath =
+      returnNavigationRef.current?.slug === slug
+        ? returnNavigationRef.current.returnPath
+        : null;
+    const currentUrl = window.location.href;
+
+    if (historyEntryUrlRef.current !== currentUrl) {
+      // Keep native Back inside the songbook, including when a song opens directly.
+      window.history.pushState(window.history.state, "", currentUrl);
+      historyEntryUrlRef.current = currentUrl;
+    }
+
+    let handledBack = false;
+    const handlePopState = () => {
+      if (handledBack) return;
+      handledBack = true;
+
+      if (returnPath) {
+        window.history.back();
+      } else {
+        router.replace("/carol");
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [router, slug]);
 
   const song = songs.find((item) => item.slug === slug);
   const openSuggestionEditorAfterTripleTap = () => {

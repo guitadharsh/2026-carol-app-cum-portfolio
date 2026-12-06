@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useRef, useState } from "react";
+import { use, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronRight, LoaderCircle, Plus, Search, Sparkles, X } from "lucide-react";
@@ -8,6 +8,7 @@ import CarolSongSuggestionEditor from "@/components/carol/CarolSongSuggestionEdi
 import CarolSongbookAdmin from "@/components/carol/CarolSongbookAdmin";
 import CarolSongSuggester from "@/components/carol/CarolSongSuggester";
 import { useCarolSongbook } from "@/components/carol/CarolSongbookProvider";
+import { CAROL_SONGBOOK_NAVIGATION_KEY } from "@/lib/carol/constants";
 import type { CarolSong } from "@/lib/carol/songbook-types";
 
 const newSongSuggestion: CarolSong = {
@@ -40,9 +41,24 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
     else if (!suggestionsOpen && dialog.open) dialog.close();
   }, [suggestionsOpen]);
 
-  const openSong = (songId: string) => {
-    router.push(`/carol/${encodeURIComponent(songId)}`);
-  };
+  const openSong = useCallback(
+    (songId: string) => {
+      try {
+        sessionStorage.setItem(
+          CAROL_SONGBOOK_NAVIGATION_KEY,
+          JSON.stringify({
+            slug: songId,
+            returnPath: `${window.location.pathname}${window.location.search}`,
+            createdAt: Date.now(),
+          }),
+        );
+      } catch (storageError) {
+        console.warn("Unable to save Carol navigation history:", storageError);
+      }
+      router.push(`/carol/${encodeURIComponent(songId)}`);
+    },
+    [router],
+  );
   const searchTerm = query.trim();
   const normalizedQuery = searchTerm.toLowerCase().replace(/\s+/g, "-");
   const showSearchSuggestions = searchTerm.length > 0;
