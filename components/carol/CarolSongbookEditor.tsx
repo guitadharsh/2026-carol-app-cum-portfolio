@@ -38,6 +38,7 @@ export default function CarolSongbookEditor() {
   const { songs, loading, syncing, refresh, saveSong } = useCarolSongbook();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [draft, setDraft] = useState<CarolSong | null>(null);
+  const [originalSlug, setOriginalSlug] = useState<string | null>(null);
   const [reviewingSuggestions, setReviewingSuggestions] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -97,6 +98,7 @@ export default function CarolSongbookEditor() {
   const editSong = (song: CarolSong) => {
     setReviewingSuggestions(false);
     setDraft(copySong(song));
+    setOriginalSlug(song.slug);
     setSaveError(null);
     setNotice(null);
   };
@@ -108,6 +110,7 @@ export default function CarolSongbookEditor() {
       title: "",
       parts: [{ type: "stanza", text: "" }],
     });
+    setOriginalSlug(null);
     setSaveError(null);
     setNotice(null);
   };
@@ -132,15 +135,19 @@ export default function CarolSongbookEditor() {
     setSaving(true);
     setSaveError(null);
     try {
-      await saveSong({
-        ...draft,
-        title: draft.title.trim(),
-        parts: draft.parts.map((part) => ({
-          ...part,
-          text: Array.isArray(part.text) ? part.text : part.text.trim(),
-        })),
-      });
+      await saveSong(
+        {
+          ...draft,
+          title: draft.title.trim(),
+          parts: draft.parts.map((part) => ({
+            ...part,
+            text: Array.isArray(part.text) ? part.text : part.text.trim(),
+          })),
+        },
+        originalSlug ?? undefined,
+      );
       setDraft(null);
+      setOriginalSlug(null);
       setNotice("Song saved and shared with everyone.");
     } catch (error) {
       setSaveError(
@@ -154,6 +161,7 @@ export default function CarolSongbookEditor() {
   const closeDialog = () => {
     setDialogOpen(false);
     setDraft(null);
+    setOriginalSlug(null);
     setReviewingSuggestions(false);
     setSaveError(null);
   };
@@ -239,6 +247,7 @@ export default function CarolSongbookEditor() {
         onClose={() => {
           setDialogOpen(false);
           setDraft(null);
+          setOriginalSlug(null);
           setReviewingSuggestions(false);
           setSaveError(null);
         }}
@@ -257,7 +266,7 @@ export default function CarolSongbookEditor() {
                 {reviewingSuggestions
                   ? "Review suggestions"
                   : draft
-                    ? songs.some((song) => song.slug === draft.slug)
+                    ? originalSlug !== null
                       ? "Edit song"
                       : "Add song"
                     : "Song editor"}
@@ -371,11 +380,34 @@ export default function CarolSongbookEditor() {
                 }
                 className="mb-4 w-full rounded-xl border border-input bg-card px-3 py-2.5 font-malayalam text-base outline-none focus:ring-2 focus:ring-ring"
               />
-              {!songs.some((song) => song.slug === draft.slug) && (
-                <p className="mb-4 text-xs text-muted-foreground">
-                  Song link: <span className="font-mono">{draft.slug}</span>
-                </p>
-              )}
+              <label
+                htmlFor="carol-song-slug"
+                className="mb-1.5 block text-sm font-medium text-foreground"
+              >
+                Song URL slug
+              </label>
+              <input
+                id="carol-song-slug"
+                required
+                maxLength={100}
+                pattern="[a-z0-9]+([ -][a-z0-9]+)*"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={draft.slug}
+                onChange={(event) =>
+                  updateDraft((current) => ({
+                    ...current,
+                    slug: event.target.value
+                      .toLowerCase()
+                      .replace(/\s+/g, "-"),
+                  }))
+                }
+                className="mb-1.5 w-full rounded-xl border border-input bg-card px-3 py-2.5 font-mono text-sm outline-none focus:ring-2 focus:ring-ring"
+              />
+              <p className="mb-4 text-xs text-muted-foreground">
+                Use lowercase letters, numbers, and hyphens for new IDs. Link:{" "}
+                <span className="font-mono">/carol/{draft.slug || "song-slug"}</span>
+              </p>
 
               <div className="mb-3 flex items-center justify-between gap-3">
                 <h3 className="text-sm font-semibold">Lyrics</h3>

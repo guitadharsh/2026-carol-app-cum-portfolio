@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let body: { song?: unknown; isNew?: unknown };
+  let body: { song?: unknown; isNew?: unknown; originalSlug?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -34,7 +34,10 @@ export async function POST(request: NextRequest) {
 
   if (
     !isCarolSong(body.song) ||
-    (body.isNew !== undefined && typeof body.isNew !== "boolean")
+    (body.isNew !== undefined && typeof body.isNew !== "boolean") ||
+    (body.originalSlug !== undefined &&
+      (typeof body.originalSlug !== "string" ||
+        !/^[a-z0-9]+(?:[ -][a-z0-9]+)*$/.test(body.originalSlug)))
   ) {
     return NextResponse.json(
       { error: "Enter a title and at least one valid song section." },
@@ -47,6 +50,11 @@ export async function POST(request: NextRequest) {
       body.song,
       body.isNew === true,
       hashRequestIp(request),
+      body.isNew === true
+        ? undefined
+        : typeof body.originalSlug === "string"
+          ? body.originalSlug
+          : body.song.slug,
     );
     return NextResponse.json(
       { suggestionId },
@@ -63,6 +71,9 @@ export async function POST(request: NextRequest) {
     }
     if (message.includes("could not be found")) {
       return NextResponse.json({ error: message }, { status: 400 });
+    }
+    if (message.includes("already in use") || message.includes("valid song ID")) {
+      return NextResponse.json({ error: message }, { status: 409 });
     }
 
     console.error("Unable to submit a Carol song suggestion:", error);

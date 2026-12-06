@@ -4,10 +4,9 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import type { NextRequest } from "next/server";
-import { CAROL_LEADER_COOKIE, CAROL_SESSION_KEY } from "./constants";
+import { CAROL_LEADER_COOKIE } from "./constants";
 
 interface LeaderTokenPayload {
-  sessionKey: string;
   expiresAt: number;
 }
 
@@ -15,7 +14,7 @@ function getCookieSecret(): string {
   const secret = process.env.CAROL_LEADER_COOKIE_SECRET;
   if (!secret || secret.length < 32) {
     throw new Error(
-      "Carol leader authentication requires a cookie secret of at least 32 characters.",
+      "Carol admin authentication requires a cookie secret of at least 32 characters.",
     );
   }
   return secret;
@@ -47,11 +46,7 @@ export function verifyLeaderToken(token: string | undefined): boolean {
       Buffer.from(payload, "base64url").toString("utf8"),
     ) as LeaderTokenPayload;
 
-    return (
-      decoded.sessionKey === CAROL_SESSION_KEY &&
-      Number.isFinite(decoded.expiresAt) &&
-      decoded.expiresAt > Date.now()
-    );
+    return Number.isFinite(decoded.expiresAt) && decoded.expiresAt > Date.now();
   } catch {
     return false;
   }
@@ -66,7 +61,6 @@ export function isCarolLeaderRequest(request: NextRequest): boolean {
 export function createLeaderToken(): string {
   const payload = Buffer.from(
     JSON.stringify({
-      sessionKey: CAROL_SESSION_KEY,
       expiresAt: Date.now() + 4 * 60 * 60 * 1000,
     } satisfies LeaderTokenPayload),
   ).toString("base64url");

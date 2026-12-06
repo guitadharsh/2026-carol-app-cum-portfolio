@@ -1,24 +1,15 @@
 "use client";
 
-import { use, useCallback, useEffect, useRef, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronRight, Plus, Radio, Search, Sparkles, X } from "lucide-react";
-import CarolLeaderControls from "@/components/carol/CarolLeaderControls";
-import CarolLiveTransition from "@/components/carol/CarolLiveTransition";
+import { ChevronRight, LoaderCircle, Plus, Search, Sparkles, X } from "lucide-react";
 import CarolSongSuggestionEditor from "@/components/carol/CarolSongSuggestionEditor";
-import CarolSongbookEditor from "@/components/carol/CarolSongbookEditor";
+import CarolSongbookAdmin from "@/components/carol/CarolSongbookAdmin";
 import CarolSongSuggester from "@/components/carol/CarolSongSuggester";
 import { useCarolSongbook } from "@/components/carol/CarolSongbookProvider";
-import {
-  CAROL_LIVE_TRANSITION_DELAY_MS,
-  CAROL_SESSION_KEY,
-} from "@/lib/carol/constants";
-import { consumeCarolForceFollow } from "@/lib/carol/follow-mode";
-import { useCarolSession } from "@/hooks/useCarolSession";
 import type { CarolSong } from "@/lib/carol/songbook-types";
 
-const browsePreferenceKey = `carol-browse-locally:${CAROL_SESSION_KEY}`;
 const newSongSuggestion: CarolSong = {
   slug: "new-song-suggestion",
   title: "",
@@ -26,203 +17,41 @@ const newSongSuggestion: CarolSong = {
 };
 
 type SongIndexPageProps = {
-  searchParams: Promise<{
-    admin?: string | string[];
-    browse?: string | string[];
-  }>;
+  searchParams: Promise<{ admin?: string | string[] }>;
 };
 
 export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
-  const { admin, browse } = use(searchParams);
+  const { admin } = use(searchParams);
   const isAdminView = admin === "kidu";
   const router = useRouter();
-  const { songs } = useCarolSongbook();
-  const {
-    session,
-    connection,
-    error,
-    refresh,
-    selectSong,
-    stopBroadcast,
-    forceFollow,
-  } = useCarolSession();
+  const { songs, loading, error, refresh } = useCarolSongbook();
   const [query, setQuery] = useState("");
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [newSongSuggestionOpen, setNewSongSuggestionOpen] = useState(false);
   const suggestionsDialogRef = useRef<HTMLDialogElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const firstSearchResultRef = useRef<HTMLButtonElement>(null);
-  const [liveNavigationSongId, setLiveNavigationSongId] = useState<string | null>(
-    null,
-  );
-  const [openingSongId, setOpeningSongId] = useState<string | null>(null);
-  const liveNavigationTargetRef = useRef<string | null>(null);
-  const liveNavigationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
-  const liveNavigationDisplayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
-  const sessionRef = useRef(session);
-  const [following, setFollowing] = useState<boolean | null>(() => {
-    return browse === "1" ? false : null;
-  });
-
-  useEffect(() => {
-    sessionRef.current = session;
-  }, [session]);
-
-  const navigateToLiveSong = useCallback(
-    (songId: string) => {
-      if (liveNavigationTargetRef.current === songId) return;
-
-      if (liveNavigationTimerRef.current) {
-        clearTimeout(liveNavigationTimerRef.current);
-      }
-      if (liveNavigationDisplayTimerRef.current) {
-        clearTimeout(liveNavigationDisplayTimerRef.current);
-      }
-
-      liveNavigationTargetRef.current = songId;
-      liveNavigationDisplayTimerRef.current = setTimeout(() => {
-        setLiveNavigationSongId(songId);
-        liveNavigationDisplayTimerRef.current = null;
-      }, 0);
-      liveNavigationTimerRef.current = setTimeout(() => {
-        liveNavigationTimerRef.current = null;
-        if (sessionRef.current?.activeSongId !== songId) {
-          liveNavigationTargetRef.current = null;
-          setLiveNavigationSongId(null);
-          return;
-        }
-        router.replace(`/carol/${songId}`);
-      }, CAROL_LIVE_TRANSITION_DELAY_MS);
-    },
-    [router],
-  );
-
-  useEffect(
-    () => () => {
-      if (liveNavigationTimerRef.current) {
-        clearTimeout(liveNavigationTimerRef.current);
-      }
-      if (liveNavigationDisplayTimerRef.current) {
-        clearTimeout(liveNavigationDisplayTimerRef.current);
-      }
-    },
-    [],
-  );
-
-  useEffect(() => {
-    if (browse === "1") return;
-
-    try {
-      // Resolve the browser-only preference after hydration so server and client markup match.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setFollowing(sessionStorage.getItem(browsePreferenceKey) !== "true");
-    } catch (storageError) {
-      console.warn("Carol browse preference is unavailable:", storageError);
-      setFollowing(true);
-    }
-  }, [browse]);
-  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     const dialog = suggestionsDialogRef.current;
     if (!dialog) return;
 
-    if (suggestionsOpen && !dialog.open) {
-      dialog.showModal();
-    } else if (!suggestionsOpen && dialog.open) {
-      dialog.close();
-    }
+    if (suggestionsOpen && !dialog.open) dialog.showModal();
+    else if (!suggestionsOpen && dialog.open) dialog.close();
   }, [suggestionsOpen]);
 
-  useEffect(() => {
-    if (
-      following &&
-      session?.activeSongId &&
-      !isAdminView
-    ) {
-      navigateToLiveSong(session.activeSongId);
-    }
-  }, [following, isAdminView, navigateToLiveSong, session]);
-
-  const setBrowseLocally = (browseLocally: boolean) => {
-    setFollowing(!browseLocally);
-    try {
-      sessionStorage.setItem(browsePreferenceKey, String(browseLocally));
-    } catch (storageError) {
-      console.warn("Unable to save Carol browse preference:", storageError);
-    }
+  const openSong = (songId: string) => {
+    router.push(`/carol/${encodeURIComponent(songId)}`);
   };
-
-  useEffect(() => {
-    if (!session || !consumeCarolForceFollow(session)) return;
-
-    try {
-      sessionStorage.setItem(browsePreferenceKey, "false");
-    } catch (storageError) {
-      console.warn("Unable to save Carol follow preference:", storageError);
-    }
-
-    if (!isAdminView && session.activeSongId) {
-      navigateToLiveSong(session.activeSongId);
-    }
-  }, [isAdminView, navigateToLiveSong, session]);
-
-  const isLeader = session?.isLeader;
-  const openSong = useCallback(
-    async (songId: string) => {
-      setActionError(null);
-      const transitionStartedAt = Date.now();
-      setOpeningSongId(songId);
-      try {
-        if (isAdminView && isLeader) {
-          await selectSong(songId);
-        }
-
-        const remainingTransitionMs =
-          CAROL_LIVE_TRANSITION_DELAY_MS - (Date.now() - transitionStartedAt);
-        if (remainingTransitionMs > 0) {
-          await new Promise<void>((resolve) =>
-            setTimeout(resolve, remainingTransitionMs),
-          );
-        }
-
-        if (isAdminView && isLeader) {
-          router.push(`/carol/${songId}?admin=kidu`);
-        } else {
-          setBrowseLocally(true);
-          router.push(`/carol/${songId}?preview=1`);
-        }
-      } catch (openError) {
-        setOpeningSongId(null);
-        throw openError;
-      }
-    },
-    [isAdminView, isLeader, router, selectSong],
-  );
-
-  const openSongWithFeedback = (songId: string) => {
-    void openSong(songId).catch((openError: unknown) => {
-      setActionError(
-        openError instanceof Error ? openError.message : "Unable to open the song.",
-      );
-    });
-  };
-
   const searchTerm = query.trim();
   const normalizedQuery = searchTerm.toLowerCase().replace(/\s+/g, "-");
   const showSearchSuggestions = searchTerm.length > 0;
-  const showFollowLive =
-    !isAdminView && Boolean(session?.activeSongId) && following === false;
   const filteredSongs = songs
     .map((song, index) => ({ song, number: index + 1 }))
     .filter(
       ({ song }) =>
-      song.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      song.slug.toLowerCase().includes(normalizedQuery),
+        song.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        song.slug.toLowerCase().includes(normalizedQuery),
     );
 
   return (
@@ -280,30 +109,6 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
-          <AnimatePresence initial={false}>
-            {showFollowLive && (
-              <motion.button
-                key="follow-live"
-                type="button"
-                aria-label="Follow the live song"
-                title="Follow live"
-                initial={{ opacity: 0, scale: 0.94, x: 8 }}
-                animate={{ opacity: 1, scale: 1, x: 0 }}
-                exit={{ opacity: 0, scale: 0.94, x: 8 }}
-                transition={{ duration: 0.18, ease: "easeOut" }}
-                onClick={() => {
-                  if (session?.activeSongId) {
-                    navigateToLiveSong(session.activeSongId);
-                  }
-                  setBrowseLocally(false);
-                }}
-                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-primary/15 bg-primary/10 px-2.5 text-xs font-semibold text-primary transition hover:bg-primary/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              >
-                <Radio className="h-4 w-4" aria-hidden="true" />
-                <span className="hidden min-[500px]:inline">Follow live</span>
-              </motion.button>
-            )}
-          </AnimatePresence>
           <button
             type="button"
             aria-label="ഏത് പാട്ട് പാടാം 🤔"
@@ -334,7 +139,6 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
             <span className="min-[500px]:hidden">Add</span>
             <span className="hidden min-[500px]:inline">Add song</span>
           </button>
-          {isAdminView && session?.isLeader && <CarolSongbookEditor />}
           <AnimatePresence initial={false}>
             {showSearchSuggestions && (
               <motion.div
@@ -348,15 +152,19 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
                 transition={{ duration: 0.16, ease: "easeOut" }}
                 className="absolute left-0 right-0 top-full z-50 mt-2 max-h-[min(45dvh,20rem)] overflow-y-auto rounded-2xl border border-border bg-popover/95 p-1.5 text-popover-foreground shadow-xl backdrop-blur-xl"
               >
-                {filteredSongs.length > 0 ? (
+                {loading ? (
+                  <p role="status" className="px-4 py-6 text-center text-sm text-muted-foreground">
+                    Loading songs…
+                  </p>
+                ) : filteredSongs.length > 0 ? (
                   <>
                     <ul className="space-y-0.5">
                       {filteredSongs.map(({ song, number }, index) => (
-                        <li key={`${song.slug}-${number}`}>
+                        <li key={song.slug}>
                           <button
                             ref={index === 0 ? firstSearchResultRef : undefined}
                             type="button"
-                            onClick={() => openSongWithFeedback(song.slug)}
+                            onClick={() => openSong(song.slug)}
                             className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
                           >
                             <span className="flex min-w-0 items-center gap-3">
@@ -390,11 +198,12 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
                       {filteredSongs.length === 1 ? "song found" : "songs found"}
                     </p>
                   </>
+                ) : error ? (
+                  <p role="alert" className="px-4 py-6 text-center text-sm text-destructive">
+                    {error}
+                  </p>
                 ) : (
-                  <p
-                    role="status"
-                    className="px-4 py-6 text-center text-sm text-muted-foreground"
-                  >
+                  <p role="status" className="px-4 py-6 text-center text-sm text-muted-foreground">
                     No songs found. Try another search.
                   </p>
                 )}
@@ -402,6 +211,8 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
             )}
           </AnimatePresence>
         </div>
+
+        <CarolSongbookAdmin adminView={isAdminView} />
       </header>
 
       <CarolSongSuggestionEditor
@@ -412,36 +223,31 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
         onClose={() => setNewSongSuggestionOpen(false)}
       />
 
-      {(isAdminView || actionError) && (
-        <div className="mt-4 space-y-4">
-          {isAdminView && (
-            <CarolLeaderControls
-              adminView={isAdminView}
-              following={following ?? true}
-              session={session}
-              connection={connection}
-              error={error}
-              onRefresh={refresh}
-              onStopBroadcast={stopBroadcast}
-              onForceFollow={forceFollow}
-            />
-          )}
-          {actionError && (
-            <p role="status" className="text-sm text-destructive">
-              {actionError}
-            </p>
-          )}
+      {error && !showSearchSuggestions && (
+        <div role="alert" className="mt-4 rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive">
+          <p>{error}</p>
+          <button
+            type="button"
+            onClick={() =>
+              void refresh().catch((refreshError: unknown) =>
+                console.error("Unable to refresh the Carol songbook:", refreshError),
+              )
+            }
+            className="mt-2 font-medium underline underline-offset-2"
+          >
+            Try again
+          </button>
         </div>
       )}
-      {!showSearchSuggestions && (
+      {!showSearchSuggestions && songs.length > 0 && !loading && (
         <section aria-label="Carol songs" className="mt-6">
           <div className="divide-y divide-border/60">
             <AnimatePresence mode="popLayout">
-              {filteredSongs.map(({ song, number }) => (
+              {songs.map((song, index) => (
                 <motion.button
-                  key={`${song.slug}-${number}`}
+                  key={song.slug}
                   type="button"
-                  onClick={() => openSongWithFeedback(song.slug)}
+                  onClick={() => openSong(song.slug)}
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -12 }}
@@ -454,7 +260,7 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
                       aria-hidden="true"
                       className="w-8 shrink-0 font-mono text-xs font-medium tabular-nums tracking-[0.14em] text-primary/65"
                     >
-                      {String(number).padStart(2, "0")}
+                      {String(index + 1).padStart(2, "0")}
                     </span>
                     <span lang="ml" className="font-malayalam text-lg font-medium leading-relaxed text-foreground transition-colors group-hover:text-primary">
                       {song.title}
@@ -470,6 +276,15 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
           </div>
         </section>
       )}
+      {loading && (
+        <div role="status" className="grid min-h-40 place-items-center text-muted-foreground">
+          <LoaderCircle
+            className="h-7 w-7 animate-spin text-primary motion-reduce:animate-none"
+            aria-hidden="true"
+          />
+          <span className="sr-only">Loading songs</span>
+        </div>
+      )}
 
       <dialog
         id="carol-song-suggestions"
@@ -477,9 +292,7 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
         aria-labelledby="carol-song-suggestions-title"
         onClose={() => setSuggestionsOpen(false)}
         onClick={(event) => {
-          if (event.target === event.currentTarget) {
-            event.currentTarget.close();
-          }
+          if (event.target === event.currentTarget) event.currentTarget.close();
         }}
         className="carol-picker-dialog m-auto h-[21rem] max-h-[85dvh] w-[calc(100%-1.5rem)] max-w-xl overflow-hidden rounded-3xl border border-border bg-background p-0 text-foreground shadow-2xl"
       >
@@ -503,29 +316,12 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
           </header>
           <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
             <CarolSongSuggester
-              activeSongId={session?.activeSongId ?? null}
-              isLeader={isAdminView && (session?.isLeader ?? false)}
               isOpen={suggestionsOpen}
               onOpenSong={openSong}
             />
           </div>
         </div>
       </dialog>
-      <AnimatePresence>
-        {openingSongId && (
-          <CarolLiveTransition
-            key={`opening-song-${openingSongId}`}
-            songId={openingSongId}
-            message={null}
-          />
-        )}
-        {liveNavigationSongId && (
-          <CarolLiveTransition
-            key={liveNavigationSongId}
-            songId={liveNavigationSongId}
-          />
-        )}
-      </AnimatePresence>
     </main>
   );
 }

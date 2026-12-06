@@ -3,21 +3,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useCarolSongbook } from "@/components/carol/CarolSongbookProvider";
-import {
-  CAROL_SESSION_KEY,
-  CAROL_SUGGESTION_HISTORY_SIZE,
-} from "@/lib/carol/constants";
+import { CAROL_SUGGESTION_HISTORY_SIZE } from "@/lib/carol/constants";
 import { suggestCarolSong } from "@/lib/carol/song-recommendation.mjs";
 import type { CarolSong } from "@/lib/carol/songbook-types";
 
 interface CarolSongSuggesterProps {
-  activeSongId: string | null;
-  isLeader: boolean;
   isOpen: boolean;
-  onOpenSong: (songId: string) => Promise<void>;
+  onOpenSong: (songId: string) => void;
 }
 
-const storageKey = `carol-suggestion-history:${CAROL_SESSION_KEY}`;
+const storageKey = "carol-suggestion-history";
 const spinDurationMs = 2200;
 
 function readHistory(availableSongs: readonly CarolSong[]): string[] {
@@ -46,8 +41,6 @@ function readHistory(availableSongs: readonly CarolSong[]): string[] {
 }
 
 export default function CarolSongSuggester({
-  activeSongId,
-  isLeader,
   isOpen,
   onOpenSong,
 }: CarolSongSuggesterProps) {
@@ -59,16 +52,10 @@ export default function CarolSongSuggester({
   const [message, setMessage] = useState<string | null>(null);
   const [storageWarning, setStorageWarning] = useState(false);
   const [opening, setOpening] = useState(false);
-  const activeSongRef = useRef(activeSongId);
   const thinkingRef = useRef(false);
   const suggestRef = useRef<() => void>(() => {});
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reduceMotion = useReducedMotion();
-
-  useEffect(() => {
-    activeSongRef.current = activeSongId;
-    if (suggestionId === activeSongId) setSuggestionId(null);
-  }, [activeSongId, suggestionId]);
 
   useEffect(() => {
     if (songsLoading) return;
@@ -90,7 +77,7 @@ export default function CarolSongSuggester({
 
     const suggestion = suggestCarolSong(
       songs,
-      activeSongRef.current,
+      null,
       recentSongIds,
     );
 
@@ -128,9 +115,7 @@ export default function CarolSongSuggester({
       return;
     }
 
-    const rollableSongs = songs.filter(
-      (song) => song.slug !== activeSongRef.current,
-    );
+    const rollableSongs = songs;
     let lastRollingSongId: string | null = null;
     const startedAt = Date.now();
     const roll = () => {
@@ -272,9 +257,7 @@ export default function CarolSongSuggester({
         <p className="text-center text-xs text-muted-foreground">
           {opening
             ? "Opening song…"
-            : isLeader
-              ? "Tap the title to broadcast · tap outside the circle to spin again"
-              : "Tap the title to open · tap outside the circle to spin again"}
+            : "Tap the title to open · tap outside the circle to spin again"}
         </p>
       ) : (
         <p

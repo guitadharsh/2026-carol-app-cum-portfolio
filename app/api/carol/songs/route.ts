@@ -34,12 +34,12 @@ export async function PUT(request: NextRequest) {
 
   if (!isCarolLeaderRequest(request)) {
     return NextResponse.json(
-      { error: "Leader authorization is required." },
+      { error: "Admin authorization is required." },
       { status: 401 },
     );
   }
 
-  let body: { song?: unknown };
+  let body: { song?: unknown; originalSlug?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -55,9 +55,22 @@ export async function PUT(request: NextRequest) {
       { status: 400 },
     );
   }
+  if (
+    body.originalSlug !== undefined &&
+    (typeof body.originalSlug !== "string" ||
+      !/^[a-z0-9]+(?:[ -][a-z0-9]+)*$/.test(body.originalSlug))
+  ) {
+    return NextResponse.json(
+      { error: "Enter a valid previous song ID." },
+      { status: 400 },
+    );
+  }
 
   try {
-    const songs = await saveCarolSong(body.song);
+    const songs = await saveCarolSong(
+      body.song,
+      body.originalSlug,
+    );
     return NextResponse.json(
       { songs },
       { headers: { "Cache-Control": "no-store" } },

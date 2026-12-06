@@ -1,9 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import {
-  CAROL_LEADER_COOKIE,
-  CAROL_SESSION_KEY,
-} from "@/lib/carol/constants";
+import { CAROL_LEADER_COOKIE } from "@/lib/carol/constants";
 import {
   createLeaderToken,
   hashRequestIp,
@@ -31,10 +28,10 @@ function setLeaderCookie(response: NextResponse, token: string) {
 }
 
 export async function GET(request: NextRequest) {
-  return NextResponse.json({
-    isLeader: isCarolLeaderRequest(request),
-    sessionKey: CAROL_SESSION_KEY,
-  });
+  return NextResponse.json(
+    { isLeader: isCarolLeaderRequest(request) },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }
 
 export async function POST(request: NextRequest) {
@@ -50,7 +47,7 @@ export async function POST(request: NextRequest) {
     process.env.CAROL_LEADER_COOKIE_SECRET.length < 32
   ) {
     return NextResponse.json(
-      { error: "Carol leader access is not configured." },
+      { error: "Carol admin access is not configured." },
       { status: 503 },
     );
   }
@@ -67,7 +64,7 @@ export async function POST(request: NextRequest) {
     body.pin.length < 8 ||
     body.pin.length > 128
   ) {
-    return NextResponse.json({ error: "Enter a valid leader PIN." }, { status: 400 });
+    return NextResponse.json({ error: "Enter a valid admin PIN." }, { status: 400 });
   }
 
   try {
@@ -84,7 +81,7 @@ export async function POST(request: NextRequest) {
     if (error) {
       console.error("Unable to check Carol leader login limit:", error);
       return NextResponse.json(
-        { error: "Leader access is temporarily unavailable." },
+        { error: "Admin access is temporarily unavailable." },
         { status: 503 },
       );
     }
@@ -97,7 +94,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (!pinMatches(body.pin, expectedPin)) {
-      return NextResponse.json({ error: "Incorrect leader PIN." }, { status: 401 });
+      return NextResponse.json({ error: "Incorrect admin PIN." }, { status: 401 });
     }
 
     const response = NextResponse.json({ success: true });
@@ -106,7 +103,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Carol leader authentication is unavailable:", error);
     return NextResponse.json(
-      { error: "Leader access is not configured." },
+      { error: "Carol admin access is not configured." },
       { status: 503 },
     );
   }

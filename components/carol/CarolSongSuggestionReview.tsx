@@ -9,6 +9,7 @@ import { isCarolSong, type CarolSong } from "@/lib/carol/songbook-types";
 interface SongEditSuggestion {
   id: string;
   song: CarolSong;
+  songSlug: string | null;
   createdAt: string;
   isNew: boolean;
 }
@@ -29,6 +30,11 @@ function isSuggestionList(value: unknown): value is SongEditSuggestion[] {
         typeof suggestion.id === "string" &&
         typeof suggestion.createdAt === "string" &&
         typeof suggestion.isNew === "boolean" &&
+        (typeof suggestion.songSlug === "string" ||
+          suggestion.songSlug === null) &&
+        (suggestion.isNew
+          ? suggestion.songSlug === null
+          : typeof suggestion.songSlug === "string") &&
         isCarolSong(suggestion.song)
       );
     })
@@ -149,7 +155,7 @@ export default function CarolSongSuggestionReview({
         suggestions.map((suggestion) => {
           const currentSong = songs.find(
             (song) =>
-              !suggestion.isNew && song.slug === suggestion.song.slug,
+              !suggestion.isNew && song.slug === suggestion.songSlug,
           );
           const busy = busyId === suggestion.id;
           const currentParts = currentSong?.parts ?? [];
@@ -176,9 +182,17 @@ export default function CarolSongSuggestionReview({
                     ) : suggestion.isNew ? (
                       "New song submission"
                     ) : (
-                      `Song ${suggestion.song.slug}`
+                      `Song ${suggestion.songSlug}`
                     )}
                   </p>
+                  {suggestion.isNew && (
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      Requested song ID:{" "}
+                      <span className="font-mono text-foreground">
+                        {suggestion.song.slug}
+                      </span>
+                    </p>
+                  )}
                   <h3
                     lang="ml"
                     className="mt-1 font-malayalam text-lg font-semibold"
@@ -210,6 +224,20 @@ export default function CarolSongSuggestionReview({
               </div>
               <div className="mt-3 rounded-xl border border-border/70 bg-background/50 p-3">
                 <p className="mb-2 text-xs font-semibold">Changes</p>
+                {currentSong &&
+                  currentSong.slug !== suggestion.song.slug && (
+                    <div className="mb-3 space-y-1">
+                      <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                        Song URL slug
+                      </p>
+                      <p className="rounded bg-destructive/10 px-2 py-1 font-mono text-xs text-destructive line-through">
+                        - {currentSong.slug}
+                      </p>
+                      <p className="rounded bg-emerald-500/10 px-2 py-1 font-mono text-xs text-emerald-800 dark:text-emerald-200">
+                        + {suggestion.song.slug}
+                      </p>
+                    </div>
+                  )}
                 {currentSong &&
                   currentSong.title !== suggestion.song.title && (
                     <div className="mb-3 space-y-1">

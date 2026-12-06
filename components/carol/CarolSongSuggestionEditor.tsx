@@ -24,7 +24,7 @@ function copySong(song: CarolSong): CarolSong {
 function createDraft(song: CarolSong, isNew: boolean): CarolSong {
   return isNew
     ? {
-        slug: "new-song-suggestion",
+        slug: "",
         title: "",
         parts: [{ type: "stanza", text: "" }],
       }
@@ -84,6 +84,7 @@ export default function CarolSongSuggestionEditor({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           isNew,
+          originalSlug: isNew ? undefined : song.slug,
           song: {
             ...draft,
             title: draft.title.trim(),
@@ -199,6 +200,47 @@ export default function CarolSongSuggestionEditor({
               }
               className="mb-4 w-full rounded-xl border border-input bg-card px-3 py-2.5 font-malayalam text-base outline-none focus:ring-2 focus:ring-ring"
             />
+            <label
+              htmlFor="carol-public-song-slug"
+              className="mb-1.5 block text-sm font-medium"
+            >
+              Song URL slug
+            </label>
+            <input
+              id="carol-public-song-slug"
+              required
+              maxLength={100}
+              pattern={
+                isNew
+                  ? "[a-z0-9]+(-[a-z0-9]+)*"
+                  : "[a-z0-9]+([ -][a-z0-9]+)*"
+              }
+              autoCapitalize="none"
+              spellCheck={false}
+              value={draft.slug}
+              onChange={(event) =>
+                updateDraft((current) => ({
+                  ...current,
+                  slug: event.target.value
+                    .toLowerCase()
+                    .replace(/\s+/g, "-"),
+                }))
+              }
+              className="mb-1.5 w-full rounded-xl border border-input bg-card px-3 py-2.5 font-mono text-sm outline-none focus:ring-2 focus:ring-ring"
+            />
+            <p className="mb-4 text-xs text-muted-foreground">
+              Use lowercase letters, numbers, and hyphens for new IDs. Link:{" "}
+              <span className="font-mono">
+                /carol/{draft.slug || "song-slug"}
+              </span>
+            </p>
+            {isNew && (
+              <>
+                <p className="mb-4 rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs leading-relaxed text-muted-foreground">
+                  The slug is searchable after an admin approves the song.
+                </p>
+              </>
+            )}
             <div className="mb-3 flex items-center justify-between gap-3">
               <h3 className="text-sm font-semibold">Lyrics</h3>
               <button
