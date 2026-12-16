@@ -1,14 +1,12 @@
 ﻿"use client";
 
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
 import SnowFall from "@/components/snow-fall/SnowFall";
 import SantaDance from "@/components/santa-dance/SantaDance";
 
 export default function CarolChristmasEffects() {
   const [enabled, setEnabled] = useState(false);
   const [preferenceLoaded, setPreferenceLoaded] = useState(false);
-  const pathname = usePathname();
 
   useEffect(() => {
     try {
@@ -43,8 +41,8 @@ export default function CarolChristmasEffects() {
       className={`pointer-events-none fixed inset-0 z-[55] transition-opacity duration-700 ease-in-out ${enabled && preferenceLoaded ? "opacity-100" : "opacity-0"}`}
     >
       <div className="pointer-events-none absolute inset-0">
-        {enabled && <SnowFall key={pathname} readingSong={pathname !== "/carol"} />}
-        {enabled && <SantaDance key={`santa-${pathname}`} />}
+        {enabled && <SnowFall />}
+        {enabled && <SantaDance />}
       </div>
     </div>
   );
