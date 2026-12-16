@@ -12,15 +12,15 @@ const poppers = Array.from({ length: 9 }, (_, index) => ({
   rotation: `${(index * 53) % 180}deg`,
 }));
 
-const SnowFall = ({ readingSong = false }: { readingSong?: boolean }) => (
-  <div aria-hidden="true" className={`pointer-events-none fixed inset-0 z-[55] overflow-hidden ${readingSong ? "carol-snow-reading" : ""}`}>
+const SnowFall = ({ animationKey = 0 }: { animationKey?: number }) => (
+  <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[55] overflow-hidden">
     {flakes.map((flake, index) => (
-      <span key={index} className="carol-snowflake" style={{ left: flake.left, animationDelay: flake.delay, animationDuration: flake.duration, fontSize: flake.size }}>❄</span>
+      <span key={`${animationKey}-flake-${index}`} className="carol-snowflake" style={{ left: flake.left, animationDelay: flake.delay, animationDuration: flake.duration, fontSize: flake.size }} />
     ))}
     {poppers.map((popper, index) => (
-      <span key={`popper-${index}`} className="carol-popper" style={{ left: popper.left, animationDelay: popper.delay, animationDuration: popper.duration, backgroundColor: `hsl(${popper.hue} 85% 55%)`, transform: `rotate(${popper.rotation})` }} />
+      <span key={`${animationKey}-popper-${index}`} className="carol-popper" style={{ left: popper.left, animationDelay: popper.delay, animationDuration: popper.duration, backgroundColor: `hsl(${popper.hue} 85% 55%)`, rotate: popper.rotation }} />
     ))}
   </div>
 );
 
-export default SnowFall
+export default SnowFall;

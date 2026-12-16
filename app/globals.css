@@ -169,6 +169,7 @@ body {
   text-shadow: 0 0 5px white;
   animation: carol-snow-fall linear infinite;
 }
+.carol-snowflake::before { content: "❄"; }
 
 .carol-popper {
   position: absolute;
@@ -191,18 +192,16 @@ body {
   animation: carol-santa-route 42s linear infinite;
   transform: translateX(0);
 }
-.carol-santa-gif { position: relative; z-index: 1; width: 220px; height: 186px; object-fit: contain; animation: carol-santa-hop 2s ease-in-out infinite; }
+.carol-santa-gif { position: relative; z-index: 1; width: 220px; height: 186px; object-fit: contain; }
 
 @keyframes carol-santa-route {
   0% { transform: translateX(calc(100vw + 220px)); }
-  5% { transform: translateX(calc(100vw - 220px)); }
+  16% { transform: translateX(calc(100vw - 220px)); }
   44% { transform: translateX(-220px); }
   50% { transform: translateX(-220px); }
   78% { transform: translateX(calc(100vw - 220px)); }
   100% { transform: translateX(calc(100vw + 220px)); }
 }
-@keyframes carol-santa-hop { 0%,100% { translate: 0 0; } 50% { translate: 0 -8px; } }
-
 @media (prefers-reduced-motion: reduce) {
   .carol-santa-walk { animation-duration: 60s; }
 }

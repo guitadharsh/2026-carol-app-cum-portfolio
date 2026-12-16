@@ -7,6 +7,7 @@ import SantaDance from "@/components/santa-dance/SantaDance";
 export default function CarolChristmasEffects() {
   const [enabled, setEnabled] = useState(false);
   const [preferenceLoaded, setPreferenceLoaded] = useState(false);
+  const [particleRun, setParticleRun] = useState(0);
 
   useEffect(() => {
     try {
@@ -35,13 +36,25 @@ export default function CarolChristmasEffects() {
     window.addEventListener("carol-toggle-christmas", toggle);
     return () => window.removeEventListener("carol-toggle-christmas", toggle);
   }, [preferenceLoaded]);
+
+  useEffect(() => {
+    const resumeParticles = () => {
+      if (document.visibilityState === "visible") setParticleRun((run) => run + 1);
+    };
+    document.addEventListener("visibilitychange", resumeParticles);
+    window.addEventListener("pageshow", resumeParticles);
+    return () => {
+      document.removeEventListener("visibilitychange", resumeParticles);
+      window.removeEventListener("pageshow", resumeParticles);
+    };
+  }, []);
   return (
     <div
       aria-hidden="true"
       className={`pointer-events-none fixed inset-0 z-[55] transition-opacity duration-700 ease-in-out ${enabled && preferenceLoaded ? "opacity-100" : "opacity-0"}`}
     >
       <div className="pointer-events-none absolute inset-0">
-        {enabled && <SnowFall />}
+        {enabled && <SnowFall animationKey={particleRun} />}
         {enabled && <SantaDance />}
       </div>
     </div>
