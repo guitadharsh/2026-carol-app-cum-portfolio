@@ -161,6 +161,33 @@ body {
   backdrop-filter: blur(3px);
 }
 
+.carol-snowflake {
+  position: absolute;
+  top: -2rem;
+  color: #75bde8;
+  opacity: 0.9;
+  text-shadow: 0 0 5px white;
+  animation: carol-snow-fall linear infinite;
+}
+
+.carol-popper {
+  position: absolute;
+  top: -1rem;
+  width: 7px;
+  height: 12px;
+  border-radius: 2px;
+  opacity: 0.8;
+  animation: carol-popper-fall linear infinite;
+}
+
+@keyframes carol-snow-fall {
+  to { transform: translate3d(2rem, 110vh, 0) rotate(360deg); }
+}
+
+@keyframes carol-popper-fall {
+  to { translate: 1.5rem 110vh; rotate: 540deg; }
+}
+
 ::selection {
   color: #ffffff;
   background: #176b61;

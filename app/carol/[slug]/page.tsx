@@ -159,8 +159,10 @@ export default function SongPage({ params }: SongPageProps) {
           transition={{ duration: reduceMotion ? 0 : 0.18, ease: "easeOut" }}
         >
           <h1
+            onDoubleClick={() => window.dispatchEvent(new Event("carol-toggle-christmas"))}
+            title="Double-tap to toggle Christmas effects"
             lang="ml"
-            className="mb-5 flex flex-col items-center gap-2 text-center font-malayalam text-2xl font-semibold leading-tight text-foreground sm:mb-8 sm:text-4xl"
+            className="mb-5 flex touch-manipulation flex-col items-center gap-2 text-center font-malayalam text-2xl font-semibold leading-tight text-foreground sm:mb-8 sm:text-4xl"
           >
             <button
               type="button"

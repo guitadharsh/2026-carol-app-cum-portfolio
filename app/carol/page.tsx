@@ -76,7 +76,7 @@ export default function SongIndexPage({ searchParams }: SongIndexPageProps) {
         <p className="mb-2 text-center text-xs font-semibold uppercase tracking-[0.26em] text-primary">
           CSI CHUNAPPARA CHRISTMAS 2026
         </p>
-        <h1 className="mb-5 text-center font-serif text-3xl font-medium tracking-tight text-foreground sm:text-4xl">
+        <h1 onDoubleClick={() => window.dispatchEvent(new Event("carol-toggle-christmas"))} title="Double-tap to toggle Christmas effects" className="mb-5 touch-manipulation text-center font-serif text-3xl font-medium tracking-tight text-foreground sm:text-4xl">
           Carol Songbook
         </h1>
         <div

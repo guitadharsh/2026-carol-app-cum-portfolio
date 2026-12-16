@@ -1,19 +1,26 @@
-"use client"
-import Snowfall from "react-snowfall"
+const flakes = Array.from({ length: 36 }, (_, index) => ({
+  left: `${(index * 37) % 100}%`,
+  delay: `${-((index * 7) % 18)}s`,
+  duration: `${12 + ((index * 13) % 12)}s`,
+  size: `${5 + (index % 5) * 2}px`,
+}));
+const poppers = Array.from({ length: 14 }, (_, index) => ({
+  left: `${(index * 61 + 13) % 100}%`,
+  delay: `${-((index * 11) % 24)}s`,
+  duration: `${18 + ((index * 7) % 13)}s`,
+  hue: (index * 47) % 360,
+  rotation: `${(index * 53) % 180}deg`,
+}));
 
-const SnowFall = () => {
-  return (
-    <div className="fixed inset-0 pointer-events-none z-[9999]">
-      {/* Snow */}
-      <Snowfall 
-        color="white"
-        wind={[3, 2]}
-      />
-
-      {/* Soft black fade overlay */}
-      <div className="absolute inset-0 bg-black/10" />
-    </div>
-  )
-}
+const SnowFall = () => (
+  <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[55] overflow-hidden">
+    {flakes.map((flake, index) => (
+      <span key={index} className="carol-snowflake" style={{ left: flake.left, animationDelay: flake.delay, animationDuration: flake.duration, fontSize: flake.size }}>❄</span>
+    ))}
+    {poppers.map((popper, index) => (
+      <span key={`popper-${index}`} className="carol-popper" style={{ left: popper.left, animationDelay: popper.delay, animationDuration: popper.duration, backgroundColor: `hsl(${popper.hue} 85% 55%)`, transform: `rotate(${popper.rotation})` }} />
+    ))}
+  </div>
+);
 
 export default SnowFall

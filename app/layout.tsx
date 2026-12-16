@@ -4,10 +4,8 @@ import { Chilanka, EB_Garamond, Geist } from "next/font/google";
 import "./globals.css";
 import MusicBox from "@/components/music-box/MusicBox";
 import ChellomAssistant from "@/components/chellom-ai/ChellomAssistant";
-import SantaDance from "@/components/santa-dance/SantaDance";
 import FloatingBar from "@/components/floating-bar/FloatingBar";
 import { siteMetadata } from "./constants";
-import SnowFall from "@/components/snow-fall/SnowFall"
 import RestrictedWrapper from "@/components/restricted-module/page";
 
 const garamond = EB_Garamond({ subsets: ["latin"], variable: "--font-eb-garamond" });
@@ -60,8 +58,6 @@ export default async function RootLayout({
         <RestrictedWrapper restrictedKeys={['carol']}>
           <MusicBox />
           <FloatingBar />
-          <SnowFall />
-          <SantaDance />
         </RestrictedWrapper>
         {/* <ChellomAssistant /> */}
       </body>
