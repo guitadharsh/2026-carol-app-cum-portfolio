@@ -1,10 +1,10 @@
-const flakes = Array.from({ length: 18 }, (_, index) => ({
+const flakes = Array.from({ length: 24 }, (_, index) => ({
   left: `${(index * 37) % 100}%`,
   delay: `${-((index * 7) % 18)}s`,
   duration: `${12 + ((index * 13) % 12)}s`,
   size: `${5 + (index % 5) * 2}px`,
 }));
-const poppers = Array.from({ length: 6 }, (_, index) => ({
+const poppers = Array.from({ length: 9 }, (_, index) => ({
   left: `${(index * 61 + 13) % 100}%`,
   delay: `${-((index * 11) % 24)}s`,
   duration: `${18 + ((index * 7) % 13)}s`,

@@ -180,19 +180,37 @@ body {
   animation: carol-popper-fall linear infinite;
 }
 
-.carol-santa-dance {
-  animation: carol-santa-bob 1.8s ease-in-out infinite;
+.carol-santa-walk {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: end;
+  width: 260px;
+  height: 180px;
+  animation: carol-santa-route 24s linear infinite;
+  transform: translateX(0);
 }
+.carol-santa-gif { position: relative; z-index: 1; width: 220px; height: 186px; object-fit: contain; animation: carol-santa-hop 2s ease-in-out infinite; }
 
-@keyframes carol-santa-bob {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 -5px; }
+@keyframes carol-santa-route {
+  0% { transform: translateX(calc(100vw + 220px)); }
+  5% { transform: translateX(calc(100vw - 220px)); }
+  44% { transform: translateX(-220px); }
+  50% { transform: translateX(-220px); }
+  95% { transform: translateX(calc(100vw - 220px)); }
+  100% { transform: translateX(calc(100vw + 220px)); }
+}
+@keyframes carol-santa-hop { 0%,100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .carol-santa-walk { animation-duration: 60s; }
 }
 
 @media (max-width: 640px) {
-  .carol-snowflake { opacity: 0.48; }
-  .carol-snow-reading .carol-snowflake:nth-child(n + 7),
-  .carol-snow-reading .carol-popper:nth-of-type(n + 3) { display: none; }
+  .carol-snowflake { opacity: 0.6; }
+  .carol-snow-reading .carol-snowflake:nth-child(n + 13),
+  .carol-snow-reading .carol-popper:nth-of-type(n + 5) { display: none; }
 }
 
 @keyframes carol-snow-fall {

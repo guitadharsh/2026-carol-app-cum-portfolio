@@ -44,7 +44,7 @@ export default function CarolChristmasEffects() {
     >
       <div className="pointer-events-none absolute inset-0">
         {enabled && <SnowFall key={pathname} readingSong={pathname !== "/carol"} />}
-        <SantaDance />
+        {enabled && <SantaDance key={`santa-${pathname}`} />}
       </div>
     </div>
   );
