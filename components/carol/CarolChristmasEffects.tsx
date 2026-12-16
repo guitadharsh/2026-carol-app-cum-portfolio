@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import SnowFall from "@/components/snow-fall/SnowFall";
 import SantaDance from "@/components/santa-dance/SantaDance";
 
@@ -8,6 +9,7 @@ export default function CarolChristmasEffects() {
   const [enabled, setEnabled] = useState(false);
   const [preferenceLoaded, setPreferenceLoaded] = useState(false);
   const [particleRun, setParticleRun] = useState(0);
+  const pathname = usePathname();
 
   useEffect(() => {
     try {
@@ -19,6 +21,10 @@ export default function CarolChristmasEffects() {
       setPreferenceLoaded(true);
     }
   }, []);
+
+  useEffect(() => {
+    setParticleRun((run) => run + 1);
+  }, [pathname]);
 
   useEffect(() => {
     if (!preferenceLoaded) return;
