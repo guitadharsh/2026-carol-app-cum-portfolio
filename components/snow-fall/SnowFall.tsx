@@ -1,10 +1,10 @@
-const flakes = Array.from({ length: 36 }, (_, index) => ({
+const flakes = Array.from({ length: 18 }, (_, index) => ({
   left: `${(index * 37) % 100}%`,
   delay: `${-((index * 7) % 18)}s`,
   duration: `${12 + ((index * 13) % 12)}s`,
   size: `${5 + (index % 5) * 2}px`,
 }));
-const poppers = Array.from({ length: 14 }, (_, index) => ({
+const poppers = Array.from({ length: 6 }, (_, index) => ({
   left: `${(index * 61 + 13) % 100}%`,
   delay: `${-((index * 11) % 24)}s`,
   duration: `${18 + ((index * 7) % 13)}s`,
@@ -12,8 +12,8 @@ const poppers = Array.from({ length: 14 }, (_, index) => ({
   rotation: `${(index * 53) % 180}deg`,
 }));
 
-const SnowFall = () => (
-  <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[55] overflow-hidden">
+const SnowFall = ({ readingSong = false }: { readingSong?: boolean }) => (
+  <div aria-hidden="true" className={`pointer-events-none fixed inset-0 z-[55] overflow-hidden ${readingSong ? "carol-snow-reading" : ""}`}>
     {flakes.map((flake, index) => (
       <span key={index} className="carol-snowflake" style={{ left: flake.left, animationDelay: flake.delay, animationDuration: flake.duration, fontSize: flake.size }}>❄</span>
     ))}

@@ -1,19 +1,17 @@
 "use client";
-import Image from "next/image";
-import santaGif from "@/public/assets/video/santa.gif";
 
 const SantaDance = () => {
   return (
     <div
-      className="pointer-events-none fixed bottom-20 right-2 z-50 sm:bottom-0 sm:right-4"
+      className="pointer-events-none fixed bottom-0 right-[12vw] z-50 sm:right-4"
     >
-      <Image
-        src={santaGif}
+      <img
+        src="/assets/video/santa.gif"
         alt="Dancing Santa"
-        width={240}
-        height={240}
-        unoptimized
-        className="select-none drop-shadow-lg"
+        width={280}
+        height={280}
+        draggable={false}
+        className="carol-santa-dance select-none drop-shadow-lg"
       />
     </div>
   );
