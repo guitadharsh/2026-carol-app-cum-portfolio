@@ -7,6 +7,7 @@ import ChellomAssistant from "@/components/chellom-ai/ChellomAssistant";
 import FloatingBar from "@/components/floating-bar/FloatingBar";
 import { siteMetadata } from "./constants";
 import RestrictedWrapper from "@/components/restricted-module/page";
+import CarolChristmasEffects from "@/components/carol/CarolChristmasEffects";
 
 const garamond = EB_Garamond({ subsets: ["latin"], variable: "--font-eb-garamond" });
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
@@ -55,6 +56,7 @@ export default async function RootLayout({
 
       <body className="relative min-h-screen overflow-x-clip">
         {children}
+        <CarolChristmasEffects />
         <RestrictedWrapper restrictedKeys={['carol']}>
           <MusicBox />
           <FloatingBar />

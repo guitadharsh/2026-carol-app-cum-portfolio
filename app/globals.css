@@ -183,7 +183,7 @@ body {
 
 .carol-santa-walk {
   position: absolute;
-  bottom: 0;
+  bottom: max(env(safe-area-inset-bottom), 0.5rem);
   left: 0;
   display: flex;
   align-items: end;
@@ -192,7 +192,14 @@ body {
   animation: carol-santa-route 42s linear infinite;
   transform: translateX(0);
 }
-.carol-santa-gif { position: relative; z-index: 1; width: 220px; height: 186px; object-fit: contain; }
+.carol-santa-gif {
+  position: relative;
+  z-index: 1;
+  width: clamp(150px, 19vw, 220px);
+  height: clamp(128px, 16vw, 186px);
+  object-fit: contain;
+  filter: drop-shadow(0 8px 12px rgb(15 23 42 / 24%));
+}
 
 @keyframes carol-santa-route {
   0% { transform: translateX(calc(100vw + 220px)); }

@@ -1,5 +1,1 @@
-import { redirect } from "next/navigation";
-
-export default function App() {
-  redirect("/carol");
-}
+export { default } from "./home/page";

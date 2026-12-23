@@ -51,6 +51,9 @@ export default function Home() {
         >
           {/* Name + Subtitle Closer Together */}
           <div className="space-y-1 sm:space-y-1.5">
+            <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-card/80 px-4 py-2 text-xs font-semibold tracking-wide text-primary shadow-sm sm:text-sm">
+              <span aria-hidden="true">✨</span> Happy New Year! Welcome to 2027 <span aria-hidden="true">🎉</span>
+            </p>
             <p className="text-xs uppercase tracking-[0.28em] text-primary font-semibold">Developer · Creator · Music lover</p>
             <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-serif font-medium text-foreground leading-[1.02] tracking-tight">
               Adharsh D
