@@ -44,6 +44,28 @@ const FloatingBar = () => {
         setMenuOpen(false);
     }, [pathname]);
 
+    useEffect(() => {
+        if (pathname !== "/") return;
+
+        const sectionIds = navItems.map(({ id }) => id);
+        const observer = new IntersectionObserver((entries) => {
+            const visible = entries
+                .filter((entry) => entry.isIntersecting)
+                .sort((first, second) => second.intersectionRatio - first.intersectionRatio)[0];
+            if (visible) setActiveSection(visible.target.id);
+        }, { rootMargin: "-20% 0px -45% 0px", threshold: [0, 0.25, 0.5] });
+
+        sectionIds.forEach((id) => {
+            const section = document.getElementById(id);
+            if (section) observer.observe(section);
+        });
+
+        return () => observer.disconnect();
+    }, [pathname]);
+
+    const getHref = (id: string, route: string) =>
+        pathname === "/" && id !== "home" ? `/#${id}` : route;
+
     return (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 select-none">
             {/* Desktop View */}
@@ -51,7 +73,7 @@ const FloatingBar = () => {
                 {navItems.map(({ id, label, href, icon: Icon }) => (
                     <Link
                         key={id}
-                        href={href}
+                        href={getHref(id, href)}
                         onClick={playSound}
                         className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm transition-all cursor-pointer hover:scale-110 active:scale-95
             ${activeSection === id
@@ -87,7 +109,7 @@ const FloatingBar = () => {
                             {navItems.map(({ id, label, href, icon: Icon }) => (
                                 <Link
                                     key={id}
-                                    href={href}
+                                    href={getHref(id, href)}
                                     aria-label={label}
                                     onClick={() => { setMenuOpen(false); playSound(); }}
                                     className={`w-12 h-12 rounded-full flex justify-center items-center border shadow-md transition-all cursor-pointer hover:scale-110 active:scale-90

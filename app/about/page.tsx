@@ -1,3 +1,5 @@
+"use client";
+
 import Image from "next/image";
 import familyImage from "@/public/assets/images/actor-4.png";
 

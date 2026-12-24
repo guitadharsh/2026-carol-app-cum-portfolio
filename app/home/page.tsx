@@ -5,16 +5,20 @@ import { motion } from "framer-motion";
 import { ArrowUpRight, Music } from "lucide-react";
 import Link from "next/link";
 import ResumeButton from "@/components/resume-button/ResumeButton";
+import About from "@/app/about/page";
+import ExperienceSection from "@/app/experience/page";
+import Contact from "@/app/contact/page";
 
 export default function Home() {
   return (
-    <div className="relative min-h-screen flex flex-col justify-center items-center text-foreground overflow-hidden">
+    <div className="relative flex flex-col items-center text-foreground">
       {/* 🖼 HERO SECTION */}
       <section
+        id="home"
         className="
           flex flex-col md:flex-row items-center justify-center
           w-full px-4 sm:px-6 md:px-10 lg:px-16
-          pt-6 pb-28 sm:pt-8 sm:pb-28 md:py-14 lg:py-16
+          min-h-[100svh] py-4 pb-[4.5rem] md:py-14
           gap-5 sm:gap-7 md:gap-12 lg:gap-16
           max-w-6xl mx-auto
         "
@@ -24,7 +28,7 @@ export default function Home() {
           initial={{ opacity: 0, x: -40 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 1 }}
-          className="w-[58%] max-w-[230px] sm:w-[280px] md:w-[340px] lg:w-[380px] flex justify-center md:justify-end"
+          className="w-[52%] max-w-[200px] sm:w-[280px] md:w-[340px] lg:w-[380px] flex justify-center md:justify-end"
         >
           <div className="relative w-full aspect-[4/5] overflow-hidden rounded-[2rem] border border-white/80 bg-card shadow-[0_28px_80px_rgba(23,43,38,0.18)] ring-1 ring-foreground/5">
             <Image
@@ -65,12 +69,6 @@ export default function Home() {
             </p>
           </div>
 
-          {/* Tagline (hidden on mobile to save space) */}
-          {/* <p className="hidden sm:block text-base md:text-lg text-muted-foreground max-w-md mx-auto md:mx-0 leading-snug">
-            Crafting digital harmony where design, code, and music flow together.
-          </p> */}
-
-
           {/* Primary actions */}
           <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center md:justify-start">
             <ResumeButton />
@@ -86,6 +84,11 @@ export default function Home() {
 
         </motion.div>
       </section>
+      <div className="w-full scroll-mt-6" id="about">
+        <About />
+      </div>
+      <ExperienceSection />
+      <Contact />
     </div>
   );
 }

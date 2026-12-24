@@ -141,6 +141,7 @@
 /* Works on Firefox */
 html {
   scrollbar-width: none;
+  scroll-behavior: smooth;
 }
 
 /* Prevent horizontal overflow globally */
