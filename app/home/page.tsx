@@ -60,6 +60,9 @@ export default function Home() {
             <p className="text-lg sm:text-xl md:text-2xl font-medium text-primary font-sans tracking-tight">
               Software Developer
             </p>
+            <p className="mx-auto max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base md:mx-0">
+              I build thoughtful web experiences with clean code and creative ideas.
+            </p>
           </div>
 
           {/* Tagline (hidden on mobile to save space) */}
