@@ -40,7 +40,7 @@ const About = () => {
           just haven’t learned all its words yet.
         </p>
 
-        <p className="border-l-2 border-accent pl-4 text-foreground/80 font-serif text-lg italic">
+        <p className="border-l-2 border-accent pl-4 text-foreground/80 font-serif text-md italic">
           I find beauty in thoughtful details, meaningful stories, and simple things done well.
         </p>
       </div>
