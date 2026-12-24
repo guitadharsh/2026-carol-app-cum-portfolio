@@ -58,10 +58,10 @@ export default function Home() {
               Adharsh D
             </h1>
             <p className="text-lg sm:text-xl md:text-2xl font-medium text-primary font-sans tracking-tight">
-              Software Developer
+              Software Engineer at ResMed
             </p>
             <p className="mx-auto max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base md:mx-0">
-              I build thoughtful web experiences with clean code and creative ideas.
+              Building thoughtful web experiences by day, following my soul through music every day.
             </p>
           </div>
 
