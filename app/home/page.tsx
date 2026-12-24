@@ -28,7 +28,7 @@ export default function Home() {
           initial={{ opacity: 0, x: -40 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 1 }}
-          className="w-[52%] max-w-[200px] sm:w-[280px] md:w-[340px] lg:w-[380px] flex flex-col items-center"
+          className="w-[62%] max-w-[240px] sm:w-[320px] md:w-[380px] lg:w-[420px] flex justify-center"
         >
           <div className="relative w-full aspect-[4/5] overflow-hidden rounded-[2rem] border border-white/80 bg-card shadow-[0_28px_80px_rgba(23,43,38,0.18)] ring-1 ring-foreground/5">
             <Image
@@ -39,10 +39,6 @@ export default function Home() {
               priority
             />
           </div>
-          <p className="mt-2 text-center font-serif italic leading-tight">
-            <span className="block text-xs font-medium text-primary/80 sm:text-sm">Wishing you a</span>
-            <span className="block text-xl font-semibold text-red-700 sm:text-2xl">Merry Christmas!</span>
-          </p>
         </motion.div>
 
         {/* RIGHT SIDE - Text */}
