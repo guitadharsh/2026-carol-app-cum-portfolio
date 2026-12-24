@@ -32,7 +32,7 @@ export default function Home() {
         >
           <div className="relative w-full aspect-[4/5] overflow-hidden rounded-[2rem] border border-white/80 bg-card shadow-[0_28px_80px_rgba(23,43,38,0.18)] ring-1 ring-foreground/5">
             <Image
-              src="/assets/images/actor-5.png"
+              src="/assets/images/actor_5.png"
               alt="Adharsh D portrait"
               fill
               className="object-cover saturate-[0.88] contrast-[1.04]"
